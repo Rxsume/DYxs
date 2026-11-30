@@ -512,4 +512,19 @@ static NSString *const DKKeyDebugInspectorEnabled = @"DYxsDebugInspectorEnabled"
 // 摇一摇导出当前视图树到剪贴板（调试用，默认关闭）。
 static NSString *const DKKeyShakeExportViewTree = @"DYxsShakeExportViewTree";
 
+#pragma mark - 功能组：壁纸
+
+// 壁纸总开关。
+static NSString *const DKKeyWallpaperEnabled = @"DYxsWallpaperEnabled";
+// 分页面壁纸开关：主页、消息页各用各的图，未单独设置时用全局图。
+static NSString *const DKKeyWallpaperSeparate = @"DYxsWallpaperSeparate";
+// 模糊强度（百分比 0–100）。
+static NSString *const DKKeyWallpaperBlur = @"DYxsWallpaperBlur";
+// 选图动作行（identifier 只作行标识，图片存文件）。
+static NSString *const DKKeyWallpaperPickGlobal = @"DYxsWallpaperPickGlobal";
+static NSString *const DKKeyWallpaperPickProfile = @"DYxsWallpaperPickProfile";
+static NSString *const DKKeyWallpaperPickMessage = @"DYxsWallpaperPickMessage";
+// 清除壁纸动作行。
+static NSString *const DKKeyWallpaperClear = @"DYxsWallpaperClear";
+
 #endif /* DKKeys_h */
