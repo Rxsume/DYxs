@@ -631,6 +631,17 @@ static NSArray<DKSettingsSection *> *DKBuildMain(void) {
             DKRow(DKKeyRelatedBarOffset, @"ic_doublearrowup_outlined_20"),
             DKRow(DKKeyStoryIndicatorOffset, @"ic_doublearrowup_outlined_20"),
         ]),
+        DKPage(@"壁纸", @"ic_magic_outlined_20", @[
+            DKSectionWithFooter(@"壁纸", @"把图片作主页与消息页的背景；分页面开启后可各页单独设图，没设的页用全局壁纸。模糊强度改完会重新生成模糊图，稍等片刻生效。", @[
+                DKRow(DKKeyWallpaperEnabled, @"ic_magic_outlined_20"),
+                DKRow(DKKeyWallpaperPickGlobal, @"ic_magic_outlined_20"),
+                DKRow(DKKeyWallpaperSeparate, @"ic_squaresplit_outlined_20"),
+                DKRow(DKKeyWallpaperPickProfile, @"ic_personcircleclean_outlined_20"),
+                DKRow(DKKeyWallpaperPickMessage, @"ic_msg_outlined_20"),
+                DKRow(DKKeyWallpaperBlur, @"ic_magic_outlined_20"),
+                DKRow(DKKeyWallpaperClear, @"ic_eyeslash_outlined_20"),
+            ]),
+        ]),
     ]);
 
     DKSettingsPage *glass = [[DKSettingsPage alloc] initWithTitle:@"液态玻璃 (iOS26+)"
