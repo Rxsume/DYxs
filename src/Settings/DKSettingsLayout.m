@@ -886,6 +886,9 @@ static NSArray<DKSettingsSection *> *DKBuildMain(void) {
             // 第 7 批（DYads-，1 键）：展开评论区时不缩小视频，独立于全屏/毛玻璃开关。
             DKRow(@"DKXSDisableCommentVideoShrink", @"ic_fullscreen_outlined_16"),
         ]),
+        DKSection(@"版本更新", @[
+            DKRow(DKKeyBlockAppUpdate, @"ic_circlearrowin_outlined_20"),
+        ]),
     ]);
 
     DKSettingsPage *media = DKPage(@"媒体保存", @"ic_boxarrowdown_outlined", @[

@@ -7,6 +7,7 @@
 
 #import "DKDebugInspector.h"
 #import "DKDCFeedProbe.h"
+#import "DKUpdateBlock.h"
 #import "DKDebugCapture.h"
 #import "DKAudioProbe.h"
 #import "DY778Core.h"
@@ -102,6 +103,7 @@ static AWESettingItemModel *DKMakeDebugSwitch(void) {
             [report appendString:DY778LikeDiagnosticsText()];
             [report appendString:DY778SLDiagnosticsText()];
             [report appendString:DKDCFeedProbeText()];
+            [report appendString:DKUpdateBlockText()];
             [UIPasteboard generalPasteboard].string = report;
             DKDebugShowToast([NSString stringWithFormat:@"视图树已复制（%lu 字）", (unsigned long)report.length]);
         }
