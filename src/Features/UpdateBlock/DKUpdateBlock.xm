@@ -48,10 +48,12 @@ static BOOL DKUBEnabled(void) {
 }
 
 // 检查方法原 IMP 表：键 = 类名|选择子|meta（meta=1 为类方法）。
-typedef void (*DKUBVoidIMP)(id, SEL, id, id, id, id);
+// 参数一律 void*：检查方法可能带 BOOL/整数等非对象参数，id 形参会被
+// ARC 在入口 retain，小整数（如 1）直接崩（0.6.9.87 真机闪退定案）。
+typedef void (*DKUBVoidIMP)(id, SEL, void *, void *, void *, void *);
 static NSMutableDictionary<NSString *, NSValue *> *gUBOriginals = nil;
 
-static void DKUBCheckReplacement(id self, SEL _cmd, id a, id b, id c, id d) {
+static void DKUBCheckReplacement(id self, SEL _cmd, void *a, void *b, void *c, void *d) {
     if (DKUBEnabled()) {
         DKUBLog(@"blocked check %@.%@", NSStringFromClass([self class]), NSStringFromSelector(_cmd));
         return;
