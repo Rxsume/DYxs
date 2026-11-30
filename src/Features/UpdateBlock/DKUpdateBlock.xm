@@ -106,6 +106,33 @@ static void DKUBInstallCheckHooks(void) {
     }
 }
 
+// 强制更新弹窗走 DUXAlertDialog 呈现（40.1.0 真机实证：check 已 blocked 仍弹窗，
+// 触发不经 checkAppNewVersion）。按弹窗文字内容匹配：版本更新/立即升级/退出应用。
+static BOOL DKUBViewTreeHasUpdateText(UIView *view) {
+    if ([view isKindOfClass:[UILabel class]]) {
+        NSString *text = [(UILabel *)view text];
+        if (text.length
+            && ([text containsString:@"版本更新"]
+                || [text containsString:@"立即升级"]
+                || [text containsString:@"退出应用"]
+                || [text containsString:@"版本过低"])) {
+            return YES;
+        }
+    }
+    for (UIView *sub in view.subviews) {
+        if (DKUBViewTreeHasUpdateText(sub)) return YES;
+    }
+    return NO;
+}
+
+static BOOL DKUBIsUpdateDialog(UIViewController *vc) {
+    if (!vc) return NO;
+    NSString *name = NSStringFromClass([vc class]);
+    if (![name containsString:@"DUXAlertDialog"]) return NO;
+    [vc loadViewIfNeeded];
+    return DKUBViewTreeHasUpdateText(vc.view);
+}
+
 @interface AWEVersionUpdateAlert : UIViewController
 @end
 
@@ -163,8 +190,37 @@ static void DKUBInstallCheckHooks(void) {
             if (completion) completion();
             return;
         }
+        if (DKUBIsUpdateDialog(viewControllerToPresent)) {
+            DKUBLog(@"blocked present %@ (update dialog text)", name);
+            if (completion) completion();
+            return;
+        }
     }
     %orig;
+}
+
+%end
+
+// 弹窗文字可能在呈现后才写入；出现后再核一遍，命中即退。
+@interface DUXAlertDialog : UIViewController
+@end
+
+%hook DUXAlertDialog
+
+- (void)viewDidAppear:(BOOL)animated {
+    %orig;
+    if (!DKUBEnabled()) return;
+    if (!DKUBViewTreeHasUpdateText(self.view)) return;
+    DKUBLog(@"dismissed DUXAlertDialog (update dialog text)");
+    dispatch_async(dispatch_get_main_queue(), ^{
+        if (self.presentingViewController) {
+            [self dismissViewControllerAnimated:NO completion:nil];
+        } else if (self.parentViewController) {
+            [self willMoveToParentViewController:nil];
+            [self.view removeFromSuperview];
+            [self removeFromParentViewController];
+        }
+    });
 }
 
 %end
