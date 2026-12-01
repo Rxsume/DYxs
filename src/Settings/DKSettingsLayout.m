@@ -596,8 +596,8 @@ static NSArray<DKSettingsSection *> *DKBuildMain(void) {
         ]),
     ]);
 
-    DKSettingsPage *dyskin = DKPage(@"DySkin 美化", @"ic_magic_outlined_20", @[
-        DKSectionWithFooter(@"DySkin", @"DySkin 美化六件套：壁纸、消息页小组件、主页头部、悬浮胶囊底栏、氛围动效、玻璃染色。总开关关掉后六项全部不生效。", @[
+    DKSettingsPage *dyskin = DKPage(@"主题与美化", @"ic_magic_outlined_20", @[
+        DKSectionWithFooter(@"主题与美化", @"源自 DySkin 的美化六件套：壁纸、消息页小组件、主页头部、悬浮胶囊底栏、氛围动效、玻璃染色。总开关关掉后六项全部不生效。", @[
             DKRow(DKKeyDySkinEnabled, @"ic_magic_outlined_20"),
         ]),
         DKPage(@"壁纸", @"ic_magic_outlined_20", @[
