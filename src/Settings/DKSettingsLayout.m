@@ -670,6 +670,12 @@ static NSArray<DKSettingsSection *> *DKBuildMain(void) {
                 DKRow(DKKeyHeaderStatsGlowSpeed, @"ic_clock_outlined_20"),
             ]),
         ]),
+        DKPage(@"悬浮胶囊底栏", @"ic_magic_outlined_20", @[
+            DKSectionWithFooter(@"胶囊指示器", @"玻璃底栏本身已是悬浮胶囊；开启后给当前选中页加一枚滑动胶囊高亮。", @[
+                DKRow(DKKeyPillIndicator, @"ic_magic_outlined_20"),
+                DKRow(DKKeyPillIndicatorStyle, @"ic_magic_outlined_20"),
+            ]),
+        ]),
     ]);
 
     DKSettingsPage *glass = [[DKSettingsPage alloc] initWithTitle:@"液态玻璃 (iOS26+)"

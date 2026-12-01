@@ -560,4 +560,10 @@ static NSString *const DKKeyHeaderAvatarRing = @"DYxsHeaderAvatarRing";
 static NSString *const DKKeyHeaderStatsGlow = @"DYxsHeaderStatsGlow";
 static NSString *const DKKeyHeaderStatsGlowSpeed = @"DYxsHeaderStatsGlowSpeed";
 
+#pragma mark - 功能组：悬浮胶囊底栏
+
+// 胶囊指示器开关与样式（单选，整数）：0 半透白 / 1 品牌红 / 2 渐变。
+static NSString *const DKKeyPillIndicator = @"DYxsPillIndicator";
+static NSString *const DKKeyPillIndicatorStyle = @"DYxsPillIndicatorStyle";
+
 #endif /* DKKeys_h */
