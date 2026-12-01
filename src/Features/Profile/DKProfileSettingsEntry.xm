@@ -212,14 +212,52 @@ static UIViewController *DKEntryTopmostPresenter(UIView *view) {
     return presenter;
 }
 
+// 统一打开设置：先弹面板，下一轮主队列核验没弹出来就回落 push，并记录结果供导出诊断。
+static void DKEntryOpenSettings(UIView *view, NSString *source) {
+    UIViewController *presenter = DKEntryTopmostPresenter(view);
+    UIViewController *navPresenter = DKEntryPresenter(view);
+    gDKEntryLastTap = [NSString stringWithFormat:@"%@ src=%@ presenter=%@ navPresenter=%@",
+        [NSDate date], source,
+        presenter ? NSStringFromClass(presenter.class) : @"(nil)",
+        navPresenter ? NSStringFromClass(navPresenter.class) : @"(nil)"];
+    if (!presenter) return;
+    DKSettingsPresentMainPanel(presenter);
+    __weak UIViewController *weakPresenter = presenter;
+    __weak UIViewController *weakNavPresenter = navPresenter;
+    dispatch_async(dispatch_get_main_queue(), ^{
+        UIViewController *p = weakPresenter;
+        if (!p) return;
+        if (p.presentedViewController) {
+            gDKEntryLastTap = [gDKEntryLastTap stringByAppendingString:@" result=panel"];
+            return;
+        }
+        UIViewController *fallback = weakNavPresenter ?: p;
+        UINavigationController *nav = fallback.navigationController;
+        if (nav) {
+            UIViewController *topBefore = nav.topViewController;
+            DKSettingsOpenMain(fallback);
+            __weak UINavigationController *weakNav = nav;
+            __weak UIViewController *weakTopBefore = topBefore;
+            dispatch_async(dispatch_get_main_queue(), ^{
+                UINavigationController *n = weakNav;
+                UIViewController *pp = weakPresenter;
+                if (n && n.topViewController != weakTopBefore) {
+                    gDKEntryLastTap = [gDKEntryLastTap stringByAppendingString:@" result=fallback-push"];
+                } else if (pp) {
+                    DKSettingsPresentMainPageModal(pp);
+                    gDKEntryLastTap = [gDKEntryLastTap stringByAppendingString:@" result=fallback-modal-after-push"];
+                }
+            });
+        } else {
+            DKSettingsPresentMainPageModal(p);
+            gDKEntryLastTap = [gDKEntryLastTap stringByAppendingString:@" result=fallback-modal"];
+        }
+    });
+}
+
 void DKProfileEntryConfigureButton(UIButton *button) {
     [button addAction:[UIAction actionWithHandler:^(UIAction *action) {
-        UIViewController *presenter = DKEntryTopmostPresenter((UIView *)action.sender);
-        gDKEntryLastTap = [NSString stringWithFormat:@"%@ presenter=%@ nav=%d",
-            [NSDate date], presenter ? NSStringFromClass(presenter.class) : @"(nil)",
-            presenter.navigationController != nil];
-        // 改走面板弹出：push 在主页导航栈上可能被抖音拦下且无反馈。
-        if (presenter) DKSettingsPresentMainPanel(presenter);
+        DKEntryOpenSettings((UIView *)action.sender, @"top-gear");
     }] forControlEvents:UIControlEventTouchUpInside];
 }
 
@@ -306,7 +344,7 @@ NSString *DKProfileSettingsEntryStatus(void) {
         return;
     }
     [collectionView deselectItemAtIndexPath:indexPath animated:NO];
-    DKSettingsOpenMain(DKEntryPresenter(collectionView));
+    DKEntryOpenSettings(collectionView, @"service-card");
 }
 
 // 出现时的曝光补报按可见下标逐个走 cardWillDisplayAtIndexPath:，入口不在其中。
