@@ -661,6 +661,26 @@ static NSArray<DKSettingsSection *> *DKBuildMain(void) {
                 DKRow(DKKeyGlassTintAlpha, @"ic_clock_outlined_20"),
             ]),
         ]),
+        DKPage(@"主页组件", @"ic_personcircleclean_outlined_20", @[
+            DKSectionWithFooter(@"主页组件", @"逐项隐藏我主页顶部的组件，关掉即恢复。", @[
+                DKRow(DKKeyProfileHideNameArea, @"ic_personcircleclean_outlined_20"),
+                DKRow(DKKeyProfileHideSignature, @"ic_text_outlined_20"),
+                DKRow(DKKeyProfileHideStats, @"ic_star_outlined_20"),
+                DKRow(DKKeyProfileHideTags, @"ic_text_outlined_20"),
+                DKRow(DKKeyProfileHideShortcuts, @"ic_module_outlined_20"),
+                DKRow(DKKeyProfileHideServices, @"ic_module_outlined_20"),
+                DKRow(DKKeyProfileHideRemindBanner, @"ic_bellslash_outlined"),
+            ]),
+        ]),
+        DKPage(@"他人主页", @"ic_magic_outlined_20", @[
+            DKSectionWithFooter(@"他人主页", @"给他人主页加美化覆盖层与小功能；封面图用主页头部的封面图，没设则用渐变。", @[
+                DKRow(DKKeyOtherProfileStyle, @"ic_magic_outlined_20"),
+                DKRow(DKKeyOtherProfileCollectionCapsule, @"ic_module_outlined_20"),
+                DKRow(DKKeyOtherProfileCopyID, @"ic_text_outlined_20"),
+                DKRow(DKKeyOtherProfileLikeLock, @"ic_star_outlined_20"),
+                DKRow(DKKeyOtherProfileRoseFollow, @"ic_star_outlined_20"),
+            ]),
+        ]),
     ]);
 
     DKSettingsPage *glass = [[DKSettingsPage alloc] initWithTitle:@"液态玻璃 (iOS26+)"

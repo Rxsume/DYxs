@@ -515,7 +515,20 @@ static NSString *const DKKeyShakeExportViewTree = @"DYxsShakeExportViewTree";
 #pragma mark - 功能组：壁纸
 
 // 壁纸总开关。
-static NSString *const DKKeyDySkinEnabled = @"DYxsDySkinEnabled"; // DySkin 美化总开关，默认开（%ctor registerDefaults）
+static NSString *const DKKeyDySkinEnabled = @"DYxsDySkinEnabled";
+static NSString *const DKKeyProfileHideNameArea = @"DYxsProfileHideNameArea";
+static NSString *const DKKeyProfileHideSignature = @"DYxsProfileHideSignature";
+static NSString *const DKKeyProfileHideStats = @"DYxsProfileHideStats";
+static NSString *const DKKeyProfileHideTags = @"DYxsProfileHideTags";
+static NSString *const DKKeyProfileHideShortcuts = @"DYxsProfileHideShortcuts";
+static NSString *const DKKeyProfileHideServices = @"DYxsProfileHideServices";
+static NSString *const DKKeyProfileHideRemindBanner = @"DYxsProfileHideRemindBanner";
+static NSString *const DKKeyOtherProfileStyle = @"DYxsOtherProfileStyle";
+static NSString *const DKKeyOtherProfileCollectionCapsule = @"DYxsOtherProfileCollectionCapsule";
+static NSString *const DKKeyOtherProfileCopyID = @"DYxsOtherProfileCopyID";
+static NSString *const DKKeyOtherProfileLikeLock = @"DYxsOtherProfileLikeLock";
+static NSString *const DKKeyOtherProfileRoseFollow = @"DYxsOtherProfileRoseFollow";
+ // DySkin 美化总开关，默认开（%ctor registerDefaults）
 static NSString *const DKKeyWallpaperEnabled = @"DYxsWallpaperEnabled";
 // 分页面壁纸开关：主页、消息页各用各的图，未单独设置时用全局图。
 static NSString *const DKKeyWallpaperSeparate = @"DYxsWallpaperSeparate";
