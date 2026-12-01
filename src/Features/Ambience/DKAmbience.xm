@@ -28,7 +28,7 @@ static NSMutableArray<UIView *> *gDKAOrbContainers;
 
 static CAGradientLayer *DKAOrbLayer(UIColor *color, CGRect frame) {
     CAGradientLayer *layer = [CAGradientLayer layer];
-    layer.type = CAGradientLayerTypeRadial;
+    layer.type = kCAGradientLayerRadial;
     layer.colors = @[
         (__bridge id)[color colorWithAlphaComponent:0.45].CGColor,
         (__bridge id)[color colorWithAlphaComponent:0.0].CGColor,
