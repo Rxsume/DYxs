@@ -28,7 +28,6 @@
 #import <objc/runtime.h>
 
 @interface AWEFeedTableViewController : UIViewController
-- (void)playVideoOnScrollDidEnd;
 - (void)playIfActive;
 @end
 
@@ -147,9 +146,10 @@ static void DKPRStrongKick(NSString *reason) {
     UIViewController *player = DKPRCurrentPlayerVC(feed);
     if (player) {
         DKPRDumpMethods(player.class);
+        // 只试语义明确的播放入口；resume/start 太通用，可能是无关方法，不再盲调。
         NSArray<NSString *> *candidates = @[@"play", @"resumePlay", @"startPlay",
-                                            @"playVideo", @"resume", @"playIfNeeded",
-                                            @"recoverPlay", @"start"];
+                                            @"playVideo", @"playIfNeeded",
+                                            @"recoverPlay"];
         for (NSString *name in candidates) {
             SEL sel = NSSelectorFromString(name);
             if ([player respondsToSelector:sel]) {
@@ -167,10 +167,8 @@ static void DKPRStrongKick(NSString *reason) {
     } else {
         DKPRLog(@"kick(%@): player vc not found", reason);
     }
-    if ([feed respondsToSelector:@selector(playVideoOnScrollDidEnd)]) {
-        [(id)feed playVideoOnScrollDidEnd];
-        DKPRLog(@"kick(%@): feed playVideoOnScrollDidEnd", reason);
-    } else if ([feed respondsToSelector:@selector(playIfActive)]) {
+    // 不再兜底 playVideoOnScrollDidEnd：它会触发滚动结束逻辑，滑动中被调会打断滚动（断触）。
+    if ([feed respondsToSelector:@selector(playIfActive)]) {
         [(id)feed playIfActive];
         DKPRLog(@"kick(%@): feed playIfActive", reason);
     }
@@ -188,14 +186,35 @@ static void DKPRNoteTimeCallback(double time, double total) {
     gDKPRLastTotalTime = total;
 }
 
+// feed 的滚动视图是否正在拖动/减速（访问上限防异常层级）。
+static BOOL DKPRFeedScrolling(UIViewController *feed) {
+    UIView *view = feed.viewIfLoaded;
+    NSMutableArray<UIView *> *stack = [NSMutableArray array];
+    if (view) [stack addObject:view];
+    int visited = 0;
+    while (stack.count && visited < 200) {
+        UIView *current = stack.lastObject;
+        [stack removeLastObject];
+        visited++;
+        if ([current isKindOfClass:UIScrollView.class]) {
+            UIScrollView *scroll = (UIScrollView *)current;
+            if (scroll.isDragging || scroll.isDecelerating || scroll.isTracking) return YES;
+        }
+        [stack addObjectsFromArray:current.subviews];
+    }
+    return NO;
+}
+
 static void DKPRWatchdogTick(void) {
     if (UIApplication.sharedApplication.applicationState != UIApplicationStateActive) return;
     CFAbsoluteTime now = CFAbsoluteTimeGetCurrent();
-    if (gDKPRLastTimeCallback <= 0 || now - gDKPRLastTimeCallback < 3.0) return;
+    if (gDKPRLastTimeCallback <= 0 || now - gDKPRLastTimeCallback < 5.0) return;
     if (gDKPRLastTotalTime <= 1 || gDKPRLastPlayTime >= gDKPRLastTotalTime - 1.0) return;
-    if (now - gDKPRLastKickTime < 5.0) return;
+    if (now - gDKPRLastKickTime < 10.0) return;
     UIViewController *feed = DKPRFeedVC();
     if (!feed) return;
+    // 滑动/减速中不踢：换视频加载时回调本就会停一会儿，踢了会打断滚动（断触）。
+    if (DKPRFeedScrolling(feed)) return;
     UIViewController *player = DKPRCurrentPlayerVC(feed);
     if (!player) return;
     if (DKPRPauseIconShowing(player.viewIfLoaded, 0)) return; // 用户手动暂停，不打扰
