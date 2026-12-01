@@ -131,28 +131,11 @@
     DKSettingsRegister(@"DKXSDescriptionVerticalOffset", ^AWESettingItemModel *{
         return DKMakeTextInput(@"DKXSDescriptionVerticalOffset", @"文案下移距离", @"不填默认", 12);
     });
-    DKSettingsRegister(@"DKXSIPLabelVerticalOffset", ^AWESettingItemModel *{
-        return DKMakeTextInput(@"DKXSIPLabelVerticalOffset", @"属地上移距离", @"不填默认", 12);
-    });
     DKSettingsRegister(@"DKXSTabBarHeight", ^AWESettingItemModel *{
         return DKMakeTextInput(@"DKXSTabBarHeight", @"修改底栏高度", @"默认为空", 12);
     });
 
     // ---------- 5e 杂项与二次确认 ----------
-    DKSettingsRegister(@"DKXSEnableArea", ^AWESettingItemModel *{
-        return DKMakeSwitch(@"DKXSEnableArea", @"时间属地显示",
-                            @"时间标签后追加 IP 属地。");
-    });
-    DKSettingsRegister(@"DKXSGeonamesUsername", ^AWESettingItemModel *{
-        return DKMakeTextInput(@"DKXSGeonamesUsername", @"国外解析账号", @"需填写才能解析国外", 32);
-    });
-    DKSettingsRegister(@"DKXSLabelColor", ^AWESettingItemModel *{
-        return DKMakeTextInput(@"DKXSLabelColor", @"属地标签颜色", @"十六进制", 12);
-    });
-    DKSettingsRegister(@"DKXSEnableRandomGradient", ^AWESettingItemModel *{
-        return DKMakeSwitch(@"DKXSEnableRandomGradient", @"属地随机渐变",
-                            @"启用后覆盖上面的属地标签颜色（本移植为随机纯色，见 REPORT）。");
-    });
     DKSettingsRegister(@"DKXSCommentExactTime", ^AWESettingItemModel *{
         return DKMakeSwitch(@"DKXSCommentExactTime", @"评论具体时间",
                             @"评论时间显示为 yyyy-MM-dd HH:mm:ss。");

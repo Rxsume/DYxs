@@ -134,49 +134,6 @@
     DKSettingsRegister(@"DKXSHideLiveCapsuleView", ^AWESettingItemModel *{
         return DKMakeSwitch(@"DKXSHideLiveCapsuleView", @"隐藏直播提示", @"隐藏直播胶囊提示。");
     });
-    // 顶栏频道移除（共享 AWEFeedChannelManager 一个方法，必须整块并入 DKTopChannelFilter，见 REPORT.md）
-    DKSettingsRegister(@"DKXSHideHotContainer", ^AWESettingItemModel *{
-        return DKMakeSwitch(@"DKXSHideHotContainer", @"移除推荐", @"移除顶栏推荐频道。");
-    });
-    DKSettingsRegister(@"DKXSHideFollow", ^AWESettingItemModel *{
-        return DKMakeSwitch(@"DKXSHideFollow", @"移除关注", @"移除顶栏关注频道。注意：这不是“文案关注”，文案关注对应头像加号两键（见 REPORT.md）。");
-    });
-    DKSettingsRegister(@"DKXSHideFriend", ^AWESettingItemModel *{
-        return DKMakeSwitch(@"DKXSHideFriend", @"移除朋友", @"移除顶栏朋友频道。");
-    });
-    DKSettingsRegister(@"DKXSHideMediumVideo", ^AWESettingItemModel *{
-        return DKMakeSwitch(@"DKXSHideMediumVideo", @"移除长视频", @"移除顶栏长视频频道。");
-    });
-    DKSettingsRegister(@"DKXSHideMall", ^AWESettingItemModel *{
-        return DKMakeSwitch(@"DKXSHideMall", @"移除商城", @"移除顶栏商城频道。");
-    });
-    DKSettingsRegister(@"DKXSHideNearby", ^AWESettingItemModel *{
-        return DKMakeSwitch(@"DKXSHideNearby", @"移除同城", @"移除顶栏同城频道。");
-    });
-    DKSettingsRegister(@"DKXSHideGroupon", ^AWESettingItemModel *{
-        return DKMakeSwitch(@"DKXSHideGroupon", @"移除团购", @"移除顶栏团购频道。");
-    });
-    DKSettingsRegister(@"DKXSHideTabLive", ^AWESettingItemModel *{
-        return DKMakeSwitch(@"DKXSHideTabLive", @"移除直播", @"移除顶栏直播频道。");
-    });
-    DKSettingsRegister(@"DKXSHidePadHot", ^AWESettingItemModel *{
-        return DKMakeSwitch(@"DKXSHidePadHot", @"移除热点", @"移除顶栏热点频道。");
-    });
-    DKSettingsRegister(@"DKXSHideHangout", ^AWESettingItemModel *{
-        return DKMakeSwitch(@"DKXSHideHangout", @"移除经验", @"移除顶栏经验频道。");
-    });
-    DKSettingsRegister(@"DKXSHidePlaylet", ^AWESettingItemModel *{
-        return DKMakeSwitch(@"DKXSHidePlaylet", @"移除短剧", @"移除顶栏短剧频道。");
-    });
-    DKSettingsRegister(@"DKXSHideCinema", ^AWESettingItemModel *{
-        return DKMakeSwitch(@"DKXSHideCinema", @"移除看剧", @"移除顶栏看剧频道。");
-    });
-    DKSettingsRegister(@"DKXSHideKidsV2", ^AWESettingItemModel *{
-        return DKMakeSwitch(@"DKXSHideKidsV2", @"移除少儿", @"移除顶栏少儿频道。");
-    });
-    DKSettingsRegister(@"DKXSHideGame", ^AWESettingItemModel *{
-        return DKMakeSwitch(@"DKXSHideGame", @"移除游戏", @"移除顶栏游戏频道。");
-    });
 
     // ---------- 3c：头像、文案与直播间 ----------
     DKSettingsRegister(@"DKXSHideAvatarButton", ^AWESettingItemModel *{

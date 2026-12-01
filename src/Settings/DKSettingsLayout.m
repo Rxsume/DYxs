@@ -129,23 +129,6 @@ static NSArray<DKSettingsSection *> *DKBuildMain(void) {
             DKRow(@"DKXSHideSidebarRecentApps", @"ic_module_outlined_20"),
             DKRow(@"DKXSHideSidebarRecentUsers", @"ic_user_outlined_20"),
         ]),
-        // 第 3 批：顶栏频道移除（3b-M4，14 键整块，不可拆）。
-        DKSection(@"顶栏频道移除", @[
-            DKRow(@"DKXSHideHotContainer", @"ic_fire_outlined_20"),
-            DKRow(@"DKXSHideFollow", @"ic_user_outlined_20"),
-            DKRow(@"DKXSHideFriend", @"ic_user_outlined_20"),
-            DKRow(@"DKXSHideMediumVideo", @"ic_video_outlined_20"),
-            DKRow(@"DKXSHideMall", @"ic_bag_outlined_20"),
-            DKRow(@"DKXSHideNearby", @"ic_location_outlined_20"),
-            DKRow(@"DKXSHideGroupon", @"ic_bag_outlined_20"),
-            DKRow(@"DKXSHideTabLive", @"ic_tv_outlined_20"),
-            DKRow(@"DKXSHidePadHot", @"ic_fire_outlined_20"),
-            DKRow(@"DKXSHideHangout", @"ic_star_outlined_20"),
-            DKRow(@"DKXSHidePlaylet", @"ic_video_outlined_20"),
-            DKRow(@"DKXSHideCinema", @"ic_video_outlined_20"),
-            DKRow(@"DKXSHideKidsV2", @"ic_user_outlined_20"),
-            DKRow(@"DKXSHideGame", @"ic_squaretriangle_outlined_20"),
-        ]),
         // 第 3 批：关注与同城（3b，6 键）。
         DKSection(@"关注与同城", @[
             DKRow(@"DKXSHideLiveView", @"ic_tv_outlined_20"),
@@ -777,7 +760,6 @@ static NSArray<DKSettingsSection *> *DKBuildMain(void) {
             DKRow(@"DKXSNicknameScale", @"ic_text_outlined_20"),
             DKRow(@"DKXSNicknameVerticalOffset", @"ic_text_outlined_20"),
             DKRow(@"DKXSDescriptionVerticalOffset", @"ic_text_outlined_20"),
-            DKRow(@"DKXSIPLabelVerticalOffset", @"ic_text_outlined_20"),
             DKRow(@"DKXSTabBarHeight", @"ic_text_outlined_20"),
         ]),
     ]];
@@ -924,13 +906,6 @@ static NSArray<DKSettingsSection *> *DKBuildMain(void) {
             DKRow(@"DKXSHideClearButtonOnTap", @"ic_eyeslash_outlined_20"),
             DKRow(@"DKXSHidePauseVideoIcon", @"ic_eyeslash_outlined_20"),
             DKRow(@"DKXSHideStatusBarOnClear", @"ic_eyeslash_outlined_20"),
-        ]),
-        // 第 5b–5e 批 5e：属地（4 键）。
-        DKSection(@"属地", @[
-            DKRow(@"DKXSEnableArea", @"ic_location_outlined_20"),
-            DKRow(@"DKXSGeonamesUsername", @"ic_user_outlined_20"),
-            DKRow(@"DKXSLabelColor", @"ic_text_outlined_20"),
-            DKRow(@"DKXSEnableRandomGradient", @"ic_magic_outlined_20"),
         ]),
         // 第 5b–5e 批 5e：杂项（5 键；DKXSHideStatusbar 第 2 批只读未登记，本批正式登记，同一键同一语义）。
         DKSection(@"杂项", @[
