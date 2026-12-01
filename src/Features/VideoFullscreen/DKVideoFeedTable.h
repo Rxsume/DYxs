@@ -27,6 +27,9 @@ NSNumber *DKVideoFeedTableOriginalHeight(UIView *table);
 /// 在详情页的原生行高或分页计算之前准备子表尺寸；未入树时取已加载控制器的高度。
 BOOL DKVideoFeedTablePrepareForController(UIViewController *controller, UITableView *table);
 
+/// 底栏收缩/展开切换后立刻对窗口内的视频表做一次撑高或还原，不等抖音下一次布局。
+void DKVideoFeedTableRefreshAll(void);
+
 /// 详情页建行与分页前准备、三个行高入口的调用及修正统计。
 NSString *DKVideoDetailTableStats(void);
 
