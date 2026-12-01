@@ -4,6 +4,7 @@
 #import <UIKit/UIKit.h>
 #import <objc/runtime.h>
 #import "DKKeys.h"
+#import "DKAppearance.h"
 #import "DKSettings.h"
 #import "DouyinHeaders.h"
 
@@ -117,7 +118,7 @@ static void DKFMCollapseCard(UIViewController *vc) {
         CGFloat rowHeight = 44;
         CGFloat cardWidth = 168;
         CGFloat cardHeight = rowHeight * MIN(titles.count, 8);
-        UIVisualEffectView *card = [[UIVisualEffectView alloc] initWithEffect:[UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemUltraThinMaterial]];
+        UIVisualEffectView *card = [[UIVisualEffectView alloc] initWithEffect:DKGlassEffectForStyle()];
         card.layer.cornerRadius = 18;
         card.layer.masksToBounds = YES;
         card.layer.borderWidth = 0.5;
@@ -211,7 +212,7 @@ static void DKFMEnsureButton(UIViewController *vc) {
         return;
     }
     @try {
-        UIVisualEffectView *glass = [[UIVisualEffectView alloc] initWithEffect:[UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemUltraThinMaterial]];
+        UIVisualEffectView *glass = [[UIVisualEffectView alloc] initWithEffect:DKGlassEffectForStyle()];
         glass.layer.cornerRadius = 26;
         glass.layer.masksToBounds = YES;
         glass.layer.borderWidth = 0.5;

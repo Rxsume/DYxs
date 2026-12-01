@@ -540,6 +540,11 @@ static NSString *const DKKeyProfileTabHideCollections = @"DYxsProfileTabHideColl
 static NSString *const DKKeyProfileTabHideGoods = @"DYxsProfileTabHideGoods";
 static NSString *const DKKeyProfileTabHideMusic = @"DYxsProfileTabHideMusic";
 static NSString *const DKKeyProfileTabHideAlbums = @"DYxsProfileTabHideAlbums";
+static NSString *const DKKeyAppearanceMode = @"DYxsAppearanceMode";
+static NSString *const DKKeyLiquidGlassStyle = @"DYxsLiquidGlassStyle";
+static NSString *const DKKeyWallpaperLightDark = @"DYxsWallpaperLightDark";
+static NSString *const DKKeyWallpaperPickLight = @"DYxsWallpaperPickLight";
+static NSString *const DKKeyWallpaperPickDark = @"DYxsWallpaperPickDark";
  // DySkin 美化总开关，默认开（%ctor registerDefaults）
 static NSString *const DKKeyWallpaperEnabled = @"DYxsWallpaperEnabled";
 // 分页面壁纸开关：主页、消息页各用各的图，未单独设置时用全局图。

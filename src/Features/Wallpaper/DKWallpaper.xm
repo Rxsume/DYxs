@@ -14,6 +14,7 @@
 #import "DouyinHeaders.h"
 #import "DKKeys.h"
 #import "DKSettings.h"
+#import "DKAppearance.h"
 #import <PhotosUI/PhotosUI.h>
 #import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
 #import <Accelerate/Accelerate.h>
@@ -26,6 +27,8 @@ typedef NS_ENUM(NSInteger, DKWallpaperScope) {
     DKWallpaperScopeGlobal = 0,
     DKWallpaperScopeProfile,
     DKWallpaperScopeMessage,
+    DKWallpaperScopeLight,
+    DKWallpaperScopeDark,
 };
 
 static NSString *const DKWallpaperRevisionKey = @"DYxsWallpaperRevision";
@@ -41,6 +44,8 @@ static NSString *DKWallpaperScopeName(DKWallpaperScope scope) {
     switch (scope) {
         case DKWallpaperScopeProfile: return @"profile";
         case DKWallpaperScopeMessage: return @"message";
+        case DKWallpaperScopeLight: return @"light";
+        case DKWallpaperScopeDark: return @"dark";
         default: return @"global";
     }
 }
@@ -62,14 +67,50 @@ static BOOL DKWallpaperSeparate(void) {
     return [NSUserDefaults.standardUserDefaults boolForKey:DKKeyWallpaperSeparate];
 }
 
+static BOOL DKWallpaperLightDarkOn(void) {
+    return [NSUserDefaults.standardUserDefaults boolForKey:DKKeyWallpaperLightDark];
+}
+
+// 内置默认壁纸：浅色「默认柔光」粉蓝渐变、深色「默认深空」深紫渐变，程序生成并缓存。
+static UIImage *DKWallpaperDefaultImage(BOOL dark) {
+    static UIImage *lightImage;
+    static UIImage *darkImage;
+    if (dark && darkImage) return darkImage;
+    if (!dark && lightImage) return lightImage;
+    CGSize size = UIScreen.mainScreen.bounds.size;
+    UIGraphicsBeginImageContextWithOptions(size, YES, 1.0);
+    CGContextRef ctx = UIGraphicsGetCurrentContext();
+    NSArray *colors = dark
+        ? @[(__bridge id)[UIColor colorWithRed:0.10 green:0.08 blue:0.22 alpha:1].CGColor,
+            (__bridge id)[UIColor colorWithRed:0.23 green:0.14 blue:0.38 alpha:1].CGColor,
+            (__bridge id)[UIColor colorWithRed:0.06 green:0.05 blue:0.14 alpha:1].CGColor]
+        : @[(__bridge id)[UIColor colorWithRed:0.78 green:0.85 blue:0.98 alpha:1].CGColor,
+            (__bridge id)[UIColor colorWithRed:0.97 green:0.85 blue:0.90 alpha:1].CGColor,
+            (__bridge id)[UIColor colorWithRed:0.98 green:0.90 blue:0.80 alpha:1].CGColor];
+    CGColorSpaceRef space = CGColorSpaceCreateDeviceRGB();
+    CGGradientRef gradient = CGGradientCreateWithColors(space, (__bridge CFArrayRef)colors, NULL);
+    CGColorSpaceRelease(space);
+    if (gradient) {
+        CGContextDrawLinearGradient(ctx, gradient, CGPointMake(0, 0), CGPointMake(size.width, size.height), 0);
+        CGGradientRelease(gradient);
+    }
+    UIImage *image = UIGraphicsGetImageFromCurrentImageContext();
+    UIGraphicsEndImageContext();
+    if (dark) darkImage = image; else lightImage = image;
+    return image;
+}
+
 static NSInteger DKWallpaperBlurPercent(void) {
     NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
     if (![defaults objectForKey:DKKeyWallpaperBlur]) return 20;
     return MAX(0, MIN(100, [defaults integerForKey:DKKeyWallpaperBlur]));
 }
 
-// 页面实际用的槽位：分页面开且该页有自己的图时用自己的，否则用全局。
+// 页面实际用的槽位：深浅分开时按外观模式取浅/深槽位；否则分页面开且该页有自己的图时用自己的，再否则用全局。
 static DKWallpaperScope DKWallpaperEffectiveScope(DKWallpaperScope page) {
+    if (DKWallpaperLightDarkOn()) {
+        return DKAppearanceIsDark() ? DKWallpaperScopeDark : DKWallpaperScopeLight;
+    }
     if (DKWallpaperSeparate() &&
         [NSFileManager.defaultManager fileExistsAtPath:DKWallpaperPath(page, NO)]) {
         return page;
@@ -158,7 +199,7 @@ static BOOL DKWallpaperStoreImage(UIImage *image, DKWallpaperScope scope) {
 
 static void DKWallpaperRerenderBlur(void) {
     CGFloat radius = DKWallpaperBlurPercent() / 100.0 * 40.0;
-    for (NSInteger scope = 0; scope <= 2; scope++) {
+    for (NSInteger scope = 0; scope <= 4; scope++) {
         NSString *path = DKWallpaperPath((DKWallpaperScope)scope, NO);
         UIImage *image = [UIImage imageWithContentsOfFile:path];
         if (!image) continue;
@@ -179,6 +220,10 @@ static UIImage *DKWallpaperImageForPage(DKWallpaperScope page, CGFloat *outScrim
     UIImage *image = [UIImage imageWithContentsOfFile:path];
     if (!image && DKWallpaperBlurPercent() > 0) {
         image = [UIImage imageWithContentsOfFile:DKWallpaperPath(scope, NO)];
+    }
+    // 深浅分开且该槽位没选图：用内置默认渐变。
+    if (!image && DKWallpaperLightDarkOn()) {
+        image = DKWallpaperDefaultImage(scope == DKWallpaperScopeDark);
     }
     if (outScrimAlpha) {
         CGFloat luminance = DKWallpaperLuminance(image);
@@ -414,7 +459,7 @@ static void DKWallpaperConfirmClear(UIViewController *presenter) {
     [alert addAction:[UIAlertAction actionWithTitle:@"取消" style:UIAlertActionStyleCancel handler:nil]];
     [alert addAction:[UIAlertAction actionWithTitle:@"清除" style:UIAlertActionStyleDestructive
                                             handler:^(__unused UIAlertAction *action) {
-        for (NSInteger scope = 0; scope <= 2; scope++) {
+        for (NSInteger scope = 0; scope <= 4; scope++) {
             [NSFileManager.defaultManager removeItemAtPath:DKWallpaperPath((DKWallpaperScope)scope, NO) error:NULL];
             [NSFileManager.defaultManager removeItemAtPath:DKWallpaperPath((DKWallpaperScope)scope, YES) error:NULL];
         }
@@ -457,6 +502,26 @@ static AWESettingItemModel *DKWallpaperPickRow(NSString *key, NSString *title, D
     });
     DKSettingsRegister(DKKeyWallpaperPickMessage, ^AWESettingItemModel *{
         return DKWallpaperPickRow(DKKeyWallpaperPickMessage, @"消息页壁纸", DKWallpaperScopeMessage);
+    });
+    DKSettingsRegister(DKKeyWallpaperLightDark, ^AWESettingItemModel *{
+        AWESettingItemModel *item = DKMakeSwitch(DKKeyWallpaperLightDark, @"深浅分开",
+                                                 @"按外观模式分别用浅色/深色壁纸；没选图时用内置默认柔光/深空渐变。");
+        return DKSettingsOnChange(item, ^{ DKWallpaperRefreshAll(); });
+    });
+    DKSettingsRegister(DKKeyWallpaperPickLight, ^AWESettingItemModel *{
+        return DKWallpaperPickRow(DKKeyWallpaperPickLight, @"浅色壁纸", DKWallpaperScopeLight);
+    });
+    DKSettingsRegister(DKKeyWallpaperPickDark, ^AWESettingItemModel *{
+        return DKWallpaperPickRow(DKKeyWallpaperPickDark, @"深色壁纸", DKWallpaperScopeDark);
+    });
+    DKSettingsRegister(DKKeyAppearanceMode, ^AWESettingItemModel *{
+        AWESettingItemModel *item = DKMakeChoice(DKKeyAppearanceMode, @"外观模式",
+                                                 @[ @"跟随系统", @"浅色模式", @"深色模式" ]);
+        return DKSettingsOnChange(item, ^{ DKWallpaperRefreshAll(); });
+    });
+    DKSettingsRegister(DKKeyLiquidGlassStyle, ^AWESettingItemModel *{
+        return DKMakeChoice(DKKeyLiquidGlassStyle, @"液态玻璃样式",
+                            @[ @"清透玻璃", @"标准液态", @"经典磨砂" ]);
     });
     DKSettingsRegister(DKKeyWallpaperBlur, ^AWESettingItemModel *{
         return DKMakePercentSlider(DKKeyWallpaperBlur, @"模糊强度", @"壁纸背景的模糊程度，0 为不模糊。",

@@ -12,6 +12,7 @@
 
 #import "DKSettings.h"
 #import "DKKeys.h"
+#import "DKAppearance.h"
 #import "DouyinHeaders.h"
 #import <objc/runtime.h>
 
@@ -149,10 +150,10 @@ static UIView *DKTPBuildOverlay(NSInteger style, CGFloat width, CGFloat height) 
     UIView *overlay = [[UIView alloc] init];
     overlay.userInteractionEnabled = NO;
     BOOL adaptive = DKTPOn(DKKeyOtherProfileAdaptiveScrim);
-    BOOL dark = UITraitCollection.currentTraitCollection.userInterfaceStyle == UIUserInterfaceStyleDark;
+    BOOL dark = DKAppearanceIsDark();
     UIImage *cover = DKTPCoverImage();
     if (style == 2) { // 玻璃档案卡
-        UIVisualEffectView *glass = [[UIVisualEffectView alloc] initWithEffect:[UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemUltraThinMaterial]];
+        UIVisualEffectView *glass = [[UIVisualEffectView alloc] initWithEffect:DKGlassEffectForStyle()];
         glass.frame = CGRectMake(16, 96, width - 32, 150);
         glass.layer.cornerRadius = 24;
         glass.layer.masksToBounds = YES;

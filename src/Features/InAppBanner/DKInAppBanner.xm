@@ -5,6 +5,7 @@
 #import <UIKit/UIKit.h>
 #import <objc/runtime.h>
 #import "DKKeys.h"
+#import "DKAppearance.h"
 #import "DKSettings.h"
 
 static BOOL DKIBOn(void) {
@@ -42,7 +43,7 @@ static void DKIBBeautify(UIView *banner) {
     @try {
         banner.layer.cornerRadius = 18;
         banner.layer.masksToBounds = YES;
-        UIVisualEffectView *glass = [[UIVisualEffectView alloc] initWithEffect:[UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemUltraThinMaterial]];
+        UIVisualEffectView *glass = [[UIVisualEffectView alloc] initWithEffect:DKGlassEffectForStyle()];
         glass.frame = banner.bounds;
         glass.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
         glass.userInteractionEnabled = NO;
