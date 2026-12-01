@@ -336,6 +336,11 @@ static void DKProgressTimeSyncMargin(AWEFeedProgressSlider *slider, CGFloat desi
     }
     CGFloat top = [self pixelAligned:baseline - font.ascender];
     CGFloat height = ceil(font.lineHeight);
+    if (top + height > CGRectGetHeight(self.bounds)) {
+        // 下方放不下（进度条已贴底栏顶边，数字会落进底栏区域被挡住）时改放上方。
+        baseline = CGRectGetMaxY(bar) - DKProgressTimeAboveGap;
+        top = [self pixelAligned:baseline - font.ascender];
+    }
     CGFloat trailingX = _inlineFits ? CGRectGetMaxX(bar) + DKProgressTimeInlineGap : CGRectGetMaxX(bar) - trailingWidth;
     _trailingLabel.frame = CGRectMake([self pixelAligned:trailingX], top, trailingWidth, height);
     if (split) {
