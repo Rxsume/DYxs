@@ -107,28 +107,7 @@ static NSArray<DKSettingsSection *> *DKBuildMain(void) {
             DKRow(DKKeySideBarRemoveBadge, @"ic_bellslash_outlined"),
         ]),
         // 第 3 批：底栏（3a，12 键；DKXSHideComment 实现为移除评论输入背景视图，见 REPORT）。
-        DKSection(@"底栏", @[
-            DKRow(@"DKXSHideBottomDot", @"ic_bellslash_outlined"),
-            DKRow(@"DKXSHideDoubleColumnEntry", @"ic_eyeslash_outlined_20"),
-            DKRow(@"DKXSHideShopButton", @"ic_bag_outlined_20"),
-            DKRow(@"DKXSHideMessageButton", @"ic_msg_outlined_20"),
-            DKRow(@"DKXSHideFriendsButton", @"ic_user_outlined_20"),
-            DKRow(@"DKXSHidePlusButton", @"ic_pluscircle_outlined_20"),
-            DKRow(@"DKXSHideMyButton", @"ic_personcircleclean_outlined_20"),
-            DKRow(@"DKXSHideComment", @"ic_comment_outlined_20"),
-            DKRow(@"DKXSHideHotSearch", @"ic_fire_outlined_20"),
-            DKRow(@"DKXSHidePadTabBarElements", @"ic_squaresplit_outlined_20"),
-            DKRow(@"DKXSHideEntry", @"ic_fullscreen_outlined_16"),
-            DKRow(@"DKXSRemoveEntry", @"ic_fullscreen_outlined_16"),
-            DKRow(DKKeyInteractionCollapse, @"ic_squaresplit_outlined_20"),
-        ]),
         // 第 3 批：侧边栏（3b，4 键）。
-        DKSection(@"侧边栏", @[
-            DKRow(@"DKXSHideLeftSideBar", @"ic_hamburgernut_outlined_20"),
-            DKRow(@"DKXSHideSidebarDot", @"ic_bellslash_outlined"),
-            DKRow(@"DKXSHideSidebarRecentApps", @"ic_module_outlined_20"),
-            DKRow(@"DKXSHideSidebarRecentUsers", @"ic_user_outlined_20"),
-        ]),
         // 第 3 批：关注与同城（3b，6 键）。
         DKSection(@"关注与同城", @[
             DKRow(@"DKXSHideLiveView", @"ic_tv_outlined_20"),
@@ -615,6 +594,12 @@ static NSArray<DKSettingsSection *> *DKBuildMain(void) {
             DKRow(DKKeyRelatedBarOffset, @"ic_doublearrowup_outlined_20"),
             DKRow(DKKeyStoryIndicatorOffset, @"ic_doublearrowup_outlined_20"),
         ]),
+    ]);
+
+    DKSettingsPage *dyskin = DKPage(@"主题与美化", @"ic_magic_outlined_20", @[
+        DKSectionWithFooter(@"主题与美化", @"源自 DySkin 的美化六件套：壁纸、消息页小组件、主页头部、悬浮胶囊底栏、氛围动效、玻璃染色。总开关关掉后六项全部不生效。", @[
+            DKRow(DKKeyDySkinEnabled, @"ic_magic_outlined_20"),
+        ]),
         DKPage(@"壁纸", @"ic_magic_outlined_20", @[
             DKSectionWithFooter(@"壁纸", @"把图片作主页与消息页的背景；分页面开启后可各页单独设图，没设的页用全局壁纸。模糊强度改完会重新生成模糊图，稍等片刻生效。", @[
                 DKRow(DKKeyWallpaperEnabled, @"ic_magic_outlined_20"),
@@ -750,19 +735,6 @@ static NSArray<DKSettingsSection *> *DKBuildMain(void) {
             DKRow(@"DKXSSelfTitle", @"ic_text_outlined_20"),
         ]),
         // 第 5b–5e 批 5d：透明度与缩放（12 键；DKXSTabBarHeight 实现已在 DKXSABTestHook.xm，本批只登记）。
-        DKSection(@"透明度与缩放", @[
-            DKRow(@"DKXSTopBarTransparent", @"ic_text_outlined_20"),
-            DKRow(@"DKXSGlobalTransparency", @"ic_text_outlined_20"),
-            DKRow(@"DKXSAvatarViewTransparency", @"ic_text_outlined_20"),
-            DKRow(@"DKXSVideoBGColor", @"ic_text_outlined_20"),
-            DKRow(@"DKXSEnableNotificationTransparency", @"ic_msg_outlined_20"),
-            DKRow(@"DKXSNotificationCornerRadius", @"ic_text_outlined_20"),
-            DKRow(@"DKXSElementScale", @"ic_text_outlined_20"),
-            DKRow(@"DKXSNicknameScale", @"ic_text_outlined_20"),
-            DKRow(@"DKXSNicknameVerticalOffset", @"ic_text_outlined_20"),
-            DKRow(@"DKXSDescriptionVerticalOffset", @"ic_text_outlined_20"),
-            DKRow(@"DKXSTabBarHeight", @"ic_text_outlined_20"),
-        ]),
     ]];
 
     DKSettingsPage *enhance = DKPage(@"功能增强", @"ic_squaresplit_outlined_20", @[
@@ -858,17 +830,6 @@ static NSArray<DKSettingsSection *> *DKBuildMain(void) {
             DKRow(@"DKXSAutoMessageIDQueryKeyword", @"ic_text_outlined_20"),
             DKRow(@"DKXSAutoMessageConfigPage", @"ic_msg_outlined_20"),
         ]),
-        DKSection(@"好友分享", @[
-            DKRow(@"DKXSFriendShareFeedEnabled", @"ic_video_outlined_20"),
-            DKRow(@"DKXSFriendShareAutoRefreshEnabled", @"ic_video_outlined_20"),
-            DKRow(@"DKXSFriendShareScan", @"ic_video_outlined_20"),
-            DKRow(@"DKXSFriendShareClear", @"ic_video_outlined_20"),
-        ]),
-        DKSection(@"ABTest", @[
-            DKRow(@"DKXSABTestBlockEnabled", @"ic_gearsimplify_outlined_20"),
-            DKRow(@"DKXSRemoteConfigURL", @"ic_text_outlined_20"),
-            DKRow(@"DKXSABTestCheckUpdate", @"ic_gearsimplify_outlined_20"),
-        ]),
         DKSection(@"直播", @[
             DKRow(@"DKXSDisableAutoEnterLive", @"ic_tv_outlined_20"),
             DKRow(@"DKXSDisableAutoHideLive", @"ic_tv_outlined_20"),
@@ -885,14 +846,6 @@ static NSArray<DKSettingsSection *> *DKBuildMain(void) {
             DKRow(@"DKXSLivePreviewCountFormat", @"ic_text_outlined_20"),
             DKRow(@"DKXSLivePreviewRefresh", @"ic_clock_outlined_20"),
             DKRow(@"DKXSLivePreviewCardDuration", @"ic_clock_outlined_20"),
-        ]),
-        DKSection(@"悬浮按钮", @[
-            DKRow(@"DKXSEnableFloatSpeedButton", @"ic_playerarrow_outlined"),
-            DKRow(@"DKXSSpeedButtonSize", @"ic_text_outlined_20"),
-            DKRow(@"DKXSHideSpeed", @"ic_eyeslash_outlined_20"),
-            DKRow(@"DKXSAutoHideSpeedButton", @"ic_eyeslash_outlined_20"),
-            DKRow(@"DKXSSpeedButtonStickToEdge", @"ic_eyeslash_outlined_20"),
-            DKRow(@"DKXSSpeedButtonShowX", @"ic_text_outlined_20"),
         ]),
         DKSection(@"一键清屏", @[
             DKRow(@"DKXSEnableFloatClearButton", @"ic_eyeslash_outlined_20"),
@@ -1028,7 +981,7 @@ static NSArray<DKSettingsSection *> *DKBuildMain(void) {
                                                              action:DKSettingsLinkAuthor];
 
     return @[
-        DKSection(@"功能", @[ interface, appearance, glass, enhance, media, filter ]),
+        DKSection(@"功能", @[ interface, appearance, dyskin, glass, enhance, media, filter ]),
         [[DKSettingsSection alloc] initWithHeader:@"DYxs" footer:kDKDisclaimer
                                              rows:@[ tools, backup, author ]],
     ];

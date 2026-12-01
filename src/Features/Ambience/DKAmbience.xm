@@ -18,7 +18,8 @@
 @end
 
 static NSUserDefaults *DKADefaults(void) { return NSUserDefaults.standardUserDefaults; }
-static BOOL DKAOn(NSString *key) { return [DKADefaults() boolForKey:key]; }
+static BOOL DKDySkinOn(void) { return [NSUserDefaults.standardUserDefaults boolForKey:DKKeyDySkinEnabled]; }
+static BOOL DKAOn(NSString *key) { return DKDySkinOn() && [DKADefaults() boolForKey:key]; }
 
 static char kDKAOrbsKey;
 static char kDKASparklesKey;

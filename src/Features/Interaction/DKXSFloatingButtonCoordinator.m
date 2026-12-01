@@ -5,7 +5,6 @@
 //
 #import "DKXSFloatingButtonCoordinator.h"
 #import "DKXSFloatClearButton.h"
-#import "DKXSFloatSpeedButton.h"
 #import <UIKit/UIKit.h>
 #import <math.h>
 #import <objc/message.h>
@@ -30,15 +29,10 @@
                                              comment:(BOOL)comment
                                             pureMode:(BOOL)pureMode
                                            clearMode:(BOOL)clearMode
-                                        speedEnabled:(BOOL)speedEnabled
-                                        clearEnabled:(BOOL)clearEnabled
-                                    hideSpeedOnClear:(BOOL)hideSpeedOnClear {
+                                        clearEnabled:(BOOL)clearEnabled {
     // 清屏状态不能越过页面和前后台限制，消息页始终不显示按钮。
     if (!appActive || !playback) return DKXSFloatingButtonVisibilityNone;
     DKXSFloatingButtonVisibility visibility = DKXSFloatingButtonVisibilityNone;
-    if (speedEnabled && (clearMode ? !hideSpeedOnClear : !comment)) {
-        visibility |= DKXSFloatingButtonVisibilitySpeed;
-    }
     // 清屏时保留退出入口；普通状态下，评论和纯净模式隐藏清屏按钮。
     if (clearEnabled && (clearMode || (!comment && !pureMode))) {
         visibility |= DKXSFloatingButtonVisibilityClear;
@@ -185,15 +179,11 @@
             DKXSInitTargetClassNames();
         }
         // 配置方法只在内容变化时更新外观，不随每次布局重设标题、位置和淡出计时器。
-        if (configurationChanged) [DKXSFloatSpeedButton reloadConfiguration];
-        // 倍速列表、默认倍速和索引也影响文案，仅配置通知时重算，普通布局不重算。
-        if (configurationChanged) DKXSUpdateSpeedButtonUI();
         BOOL clearEnabled = [defaults boolForKey:@"DKXSEnableFloatClearButton"];
         BOOL purificationEnabled = [defaults boolForKey:@"DKXSEnablePure"];
         BOOL needsClearInstance = clearEnabled || purificationEnabled;
         UIViewController *current = [self currentInteractionController];
         UIWindow *window = current.viewIfLoaded.window;
-        if (dkxsFloatSpeedButtonEnabled && window) [DKXSFloatSpeedButton attachToWindow:window interactionController:current];
         CGFloat configuredSize = [defaults floatForKey:@"DKXSEnableFloatClearButtonSize"];
         CGFloat clearSize = MIN(MAX(configuredSize > 0 ? configuredSize : 40.0, 20.0), 60.0);
         if (configurationChanged ||
@@ -215,20 +205,9 @@
                                                                      comment:comment
                                                                     pureMode:pureMode
                                                                    clearMode:dkxsHideButton.isElementsHidden
-                                                                speedEnabled:dkxsFloatSpeedButtonEnabled
-                                                                clearEnabled:clearEnabled
-                                                            hideSpeedOnClear:[defaults boolForKey:@"DKXSHideSpeed"]];
-        BOOL speedHidden = !(visibility & DKXSFloatingButtonVisibilitySpeed);
+                                                                clearEnabled:clearEnabled];
         // 自动净化由设置开关控制；手动清屏入口在离开首页后恢复。
         BOOL clearHidden = dkxsHideButton.homePurificationActive || !(visibility & DKXSFloatingButtonVisibilityClear);
-        if (dkxsSpeedButton && dkxsSpeedButton.hidden != speedHidden) {
-            dkxsSpeedButton.hidden = speedHidden;
-            if (!speedHidden) {
-                [dkxsSpeedButton resetFadeTimer];
-                [dkxsSpeedButton.superview bringSubviewToFront:dkxsSpeedButton];
-            }
-        }
-        if (dkxsSpeedButton.edgeIndicatorView) dkxsSpeedButton.edgeIndicatorView.hidden = speedHidden || !dkxsSpeedButton.isEdgeHidden;
         if (dkxsHideButton && dkxsHideButton.hidden != clearHidden) {
             dkxsHideButton.hidden = clearHidden;
             if (!clearHidden) [dkxsHideButton.superview bringSubviewToFront:dkxsHideButton];

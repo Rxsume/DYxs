@@ -515,6 +515,7 @@ static NSString *const DKKeyShakeExportViewTree = @"DYxsShakeExportViewTree";
 #pragma mark - 功能组：壁纸
 
 // 壁纸总开关。
+static NSString *const DKKeyDySkinEnabled = @"DYxsDySkinEnabled"; // DySkin 美化总开关，默认开（%ctor registerDefaults）
 static NSString *const DKKeyWallpaperEnabled = @"DYxsWallpaperEnabled";
 // 分页面壁纸开关：主页、消息页各用各的图，未单独设置时用全局图。
 static NSString *const DKKeyWallpaperSeparate = @"DYxsWallpaperSeparate";

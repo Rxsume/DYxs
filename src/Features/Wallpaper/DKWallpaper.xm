@@ -52,8 +52,10 @@ static NSString *DKWallpaperPath(DKWallpaperScope scope, BOOL blurred) {
     return [DKWallpaperDir() stringByAppendingPathComponent:name];
 }
 
+static BOOL DKDySkinOn(void) { return [NSUserDefaults.standardUserDefaults boolForKey:DKKeyDySkinEnabled]; }
+
 static BOOL DKWallpaperEnabled(void) {
-    return [NSUserDefaults.standardUserDefaults boolForKey:DKKeyWallpaperEnabled];
+    return DKDySkinOn() && [NSUserDefaults.standardUserDefaults boolForKey:DKKeyWallpaperEnabled];
 }
 
 static BOOL DKWallpaperSeparate(void) {
@@ -433,6 +435,10 @@ static AWESettingItemModel *DKWallpaperPickRow(NSString *key, NSString *title, D
 }
 
 %ctor {
+    [NSUserDefaults.standardUserDefaults registerDefaults:@{DKKeyDySkinEnabled: @YES}];
+    DKSettingsRegister(DKKeyDySkinEnabled, ^AWESettingItemModel *{
+        return DKMakeSwitch(DKKeyDySkinEnabled, @"主题与美化总开关", @"关掉后壁纸、消息页小组件、主页头部、悬浮胶囊底栏、氛围动效、玻璃染色全部不生效。");
+    });
     DKSettingsRegister(DKKeyWallpaperEnabled, ^AWESettingItemModel *{
         AWESettingItemModel *item = DKMakeSwitch(DKKeyWallpaperEnabled, @"启用壁纸",
                                                  @"把选好的图片作主页与消息页的背景。");

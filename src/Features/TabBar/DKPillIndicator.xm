@@ -13,7 +13,8 @@
 #import <objc/runtime.h>
 
 static NSUserDefaults *DKPDefaults(void) { return NSUserDefaults.standardUserDefaults; }
-static BOOL DKPOn(void) { return [DKPDefaults() boolForKey:DKKeyPillIndicator]; }
+static BOOL DKDySkinOn(void) { return [NSUserDefaults.standardUserDefaults boolForKey:DKKeyDySkinEnabled]; }
+static BOOL DKPOn(void) { return DKDySkinOn() && [DKPDefaults() boolForKey:DKKeyPillIndicator]; }
 static NSInteger DKPStyle(void) { return [DKPDefaults() integerForKey:DKKeyPillIndicatorStyle]; }
 
 static char kDKPPillKey;
