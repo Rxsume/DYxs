@@ -596,125 +596,6 @@ static NSArray<DKSettingsSection *> *DKBuildMain(void) {
         ]),
     ]);
 
-    DKSettingsPage *dyskin = DKPage(@"主题与美化", @"ic_magic_outlined_20", @[
-        DKSectionWithFooter(@"主题与美化", @"源自 DySkin 的美化六件套：壁纸、消息页小组件、主页头部、悬浮胶囊底栏、氛围动效、玻璃染色。总开关关掉后六项全部不生效。", @[
-            DKRow(DKKeyDySkinEnabled, @"ic_magic_outlined_20"),
-        ]),
-        DKPage(@"壁纸", @"ic_magic_outlined_20", @[
-            DKSectionWithFooter(@"壁纸", @"把图片作主页与消息页的背景；分页面开启后可各页单独设图，没设的页用全局壁纸。深浅分开开启后按外观模式切浅/深壁纸，没选图时用内置默认渐变。模糊强度改完会重新生成模糊图，稍等片刻生效。", @[
-                DKRow(DKKeyWallpaperEnabled, @"ic_magic_outlined_20"),
-                DKRow(DKKeyWallpaperPickGlobal, @"ic_magic_outlined_20"),
-                DKRow(DKKeyWallpaperSeparate, @"ic_squaresplit_outlined_20"),
-                DKRow(DKKeyWallpaperPickProfile, @"ic_personcircleclean_outlined_20"),
-                DKRow(DKKeyWallpaperPickMessage, @"ic_msg_outlined_20"),
-                DKRow(DKKeyWallpaperLightDark, @"ic_squaresplit_outlined_20"),
-                DKRow(DKKeyWallpaperPickLight, @"ic_magic_outlined_20"),
-                DKRow(DKKeyWallpaperPickDark, @"ic_magic_outlined_20"),
-                DKRow(DKKeyWallpaperBlur, @"ic_magic_outlined_20"),
-                DKRow(DKKeyWallpaperClear, @"ic_eyeslash_outlined_20"),
-            ]),
-        ]),
-        DKPage(@"外观与玻璃", @"ic_magic_outlined_20", @[
-            DKSectionWithFooter(@"外观与玻璃", @"外观模式驱动深浅壁纸切换与他人主页自适应；液态玻璃样式作用于 DYxs 自己的玻璃面（悬浮菜单、横幅、他人主页玻璃卡）。", @[
-                DKRow(DKKeyAppearanceMode, @"ic_magic_outlined_20"),
-                DKRow(DKKeyLiquidGlassStyle, @"ic_magic_outlined_20"),
-            ]),
-        ]),
-        DKPage(@"消息页小组件", @"ic_msg_outlined_20", @[
-            DKSectionWithFooter(@"小组件", @"在消息列表顶部显示一张卡片，逐项开关下面的小组件。日期按「年-月-日」填写，如 2027-01-01。", @[
-                DKRow(DKKeyWidgetEnabled, @"ic_msg_outlined_20"),
-                DKRow(DKKeyWidgetClock, @"ic_clock_outlined_20"),
-                DKRow(DKKeyWidgetCountdown, @"ic_clock_outlined_20"),
-                DKRow(DKKeyWidgetCountdownTitle, @"ic_text_outlined_20"),
-                DKRow(DKKeyWidgetCountdownDate, @"ic_text_outlined_20"),
-                DKRow(DKKeyWidgetQuote, @"ic_text_outlined_20"),
-                DKRow(DKKeyWidgetFortune, @"ic_star_outlined_20"),
-                DKRow(DKKeyWidgetMood, @"ic_star_outlined_20"),
-                DKRow(DKKeyWidgetHabit, @"ic_star_outlined_20"),
-                DKRow(DKKeyWidgetHabitName, @"ic_text_outlined_20"),
-                DKRow(DKKeyWidgetCouple, @"ic_star_outlined_20"),
-                DKRow(DKKeyWidgetCoupleNames, @"ic_text_outlined_20"),
-                DKRow(DKKeyWidgetCoupleDate, @"ic_text_outlined_20"),
-            ]),
-        ]),
-        DKPage(@"主页头部", @"ic_personcircleclean_outlined_20", @[
-            DKSectionWithFooter(@"主页头部", @"在主页顶部加一张封面卡，样式六选一；封面图、标题、副标题可自定义。头像光环与数据光效独立开关。", @[
-                DKRow(DKKeyHeaderStyle, @"ic_magic_outlined_20"),
-                DKRow(DKKeyHeaderPickCover, @"ic_magic_outlined_20"),
-                DKRow(DKKeyHeaderTitle, @"ic_text_outlined_20"),
-                DKRow(DKKeyHeaderSubtitle, @"ic_text_outlined_20"),
-                DKRow(DKKeyHeaderAvatarRing, @"ic_star_outlined_20"),
-                DKRow(DKKeyHeaderStatsGlow, @"ic_star_outlined_20"),
-                DKRow(DKKeyHeaderStatsGlowSpeed, @"ic_clock_outlined_20"),
-            ]),
-        ]),
-        DKPage(@"悬浮胶囊底栏", @"ic_magic_outlined_20", @[
-            DKSectionWithFooter(@"胶囊指示器", @"玻璃底栏本身已是悬浮胶囊；开启后给当前选中页加一枚滑动胶囊高亮。", @[
-                DKRow(DKKeyPillIndicator, @"ic_magic_outlined_20"),
-                DKRow(DKKeyPillIndicatorStyle, @"ic_magic_outlined_20"),
-            ]),
-        ]),
-        DKPage(@"氛围动效", @"ic_star_outlined_20", @[
-            DKSectionWithFooter(@"氛围动效", @"给主页与消息页背景加光球和星点粒子，可选视差与密度。", @[
-                DKRow(DKKeyAmbienceOrbs, @"ic_star_outlined_20"),
-                DKRow(DKKeyAmbienceParallax, @"ic_star_outlined_20"),
-                DKRow(DKKeyAmbienceSparkles, @"ic_star_outlined_20"),
-                DKRow(DKKeyAmbienceSparkleDensity, @"ic_clock_outlined_20"),
-                DKRow(DKKeyAmbiencePages, @"ic_magic_outlined_20"),
-            ]),
-        ]),
-        DKPage(@"玻璃染色", @"ic_magic_outlined_20", @[
-            DKSectionWithFooter(@"玻璃染色", @"给界面里所有毛玻璃叠一层颜色，DYxs 玻璃与抖音原生玻璃一起生效。", @[
-                DKRow(DKKeyGlassTintEnabled, @"ic_magic_outlined_20"),
-                DKRow(DKKeyGlassTintColor, @"ic_magic_outlined_20"),
-                DKRow(DKKeyGlassTintAlpha, @"ic_clock_outlined_20"),
-            ]),
-        ]),
-        DKPage(@"主页组件", @"ic_personcircleclean_outlined_20", @[
-            DKSectionWithFooter(@"主页组件", @"逐项隐藏我主页顶部的组件，关掉即恢复。", @[
-                DKRow(DKKeyProfileHideNameArea, @"ic_personcircleclean_outlined_20"),
-                DKRow(DKKeyProfileHideSignature, @"ic_text_outlined_20"),
-                DKRow(DKKeyProfileHideStats, @"ic_star_outlined_20"),
-                DKRow(DKKeyProfileHideTags, @"ic_text_outlined_20"),
-                DKRow(DKKeyProfileHideShortcuts, @"ic_module_outlined_20"),
-                DKRow(DKKeyProfileHideServices, @"ic_module_outlined_20"),
-                DKRow(DKKeyProfileHideRemindBanner, @"ic_bellslash_outlined"),
-            ]),
-        ]),
-        DKPage(@"他人主页", @"ic_magic_outlined_20", @[
-            DKSectionWithFooter(@"他人主页", @"给他人主页加美化覆盖层与小功能；封面图用主页头部的封面图，没设则用渐变。", @[
-                DKRow(DKKeyOtherProfileStyle, @"ic_magic_outlined_20"),
-                DKRow(DKKeyOtherProfileAdaptiveScrim, @"ic_magic_outlined_20"),
-                DKRow(DKKeyOtherProfileCollectionCapsule, @"ic_module_outlined_20"),
-                DKRow(DKKeyOtherProfileCopyID, @"ic_text_outlined_20"),
-                DKRow(DKKeyOtherProfileLikeLock, @"ic_star_outlined_20"),
-                DKRow(DKKeyOtherProfileRoseFollow, @"ic_star_outlined_20"),
-            ]),
-        ]),
-        DKPage(@"消息横幅", @"ic_bellslash_outlined", @[
-            DKSectionWithFooter(@"消息横幅", @"应用内消息横幅换成紧凑玻璃，头像带旋转彩色流光。", @[
-                DKRow(DKKeyBannerGlassEnabled, @"ic_bellslash_outlined"),
-            ]),
-        ]),
-        DKPage(@"主页悬浮菜单", @"ic_module_outlined_20", @[
-            DKSectionWithFooter(@"悬浮菜单", @"我主页悬浮一枚玻璃按钮，轻点展开全部功能与快捷项，长按可拖动、松手吸边。", @[
-                DKRow(DKKeyFloatMenuEnabled, @"ic_module_outlined_20"),
-            ]),
-        ]),
-        DKPage(@"作品栏标签", @"ic_squaresplit_outlined_20", @[
-            DKSectionWithFooter(@"作品栏标签", @"隐藏我主页作品栏选中的标签，至少保留一个。", @[
-                DKRow(DKKeyProfileTabHideEnabled, @"ic_squaresplit_outlined_20"),
-                DKRow(DKKeyProfileTabHideWorks, @"ic_text_outlined_20"),
-                DKRow(DKKeyProfileTabHideDynamics, @"ic_text_outlined_20"),
-                DKRow(DKKeyProfileTabHideLikes, @"ic_text_outlined_20"),
-                DKRow(DKKeyProfileTabHideFavorites, @"ic_text_outlined_20"),
-                DKRow(DKKeyProfileTabHideCollections, @"ic_text_outlined_20"),
-                DKRow(DKKeyProfileTabHideGoods, @"ic_text_outlined_20"),
-                DKRow(DKKeyProfileTabHideMusic, @"ic_text_outlined_20"),
-                DKRow(DKKeyProfileTabHideAlbums, @"ic_text_outlined_20"),
-            ]),
-        ]),
-    ]);
 
     DKSettingsPage *glass = [[DKSettingsPage alloc] initWithTitle:@"液态玻璃 (iOS26+)"
                                                              icon:@"ic_rectangleonrectangleup_outlined_20"
@@ -1034,7 +915,7 @@ static NSArray<DKSettingsSection *> *DKBuildMain(void) {
                                                              action:DKSettingsLinkAuthor];
 
     return @[
-        DKSection(@"功能", @[ interface, appearance, dyskin, glass, enhance, media, filter ]),
+        DKSection(@"功能", @[ interface, appearance, glass, enhance, media, filter ]),
         [[DKSettingsSection alloc] initWithHeader:@"DYxs" footer:kDKDisclaimer
                                              rows:@[ tools, backup, author ]],
     ];
