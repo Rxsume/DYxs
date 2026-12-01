@@ -139,6 +139,7 @@ static UIImage *DKTPCoverImage(void) {
 
 static char kDKTPOverlayKey;
 static char kDKTPOverlayStyleKey;
+static char kDKTPReadabilityKey;
 static char kDKTPOriginalInsetKey;
 static char kDKTPCapsuleKey;
 static char kDKTPCopyGestureKey;
@@ -147,6 +148,8 @@ static char kDKTPLockKey;
 static UIView *DKTPBuildOverlay(NSInteger style, CGFloat width, CGFloat height) {
     UIView *overlay = [[UIView alloc] init];
     overlay.userInteractionEnabled = NO;
+    BOOL adaptive = DKTPOn(DKKeyOtherProfileAdaptiveScrim);
+    BOOL dark = UITraitCollection.currentTraitCollection.userInterfaceStyle == UIUserInterfaceStyleDark;
     UIImage *cover = DKTPCoverImage();
     if (style == 2) { // 玻璃档案卡
         UIVisualEffectView *glass = [[UIVisualEffectView alloc] initWithEffect:[UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemUltraThinMaterial]];
@@ -161,7 +164,7 @@ static UIView *DKTPBuildOverlay(NSInteger style, CGFloat width, CGFloat height) 
             bg.contentMode = UIViewContentModeScaleAspectFill;
             bg.frame = CGRectMake(0, 0, width, 260);
             bg.clipsToBounds = YES;
-            bg.alpha = 0.5;
+            bg.alpha = (adaptive && dark) ? 0.32 : 0.5;
             [overlay insertSubview:bg atIndex:0];
         }
     } else { // 星幕画报 / 电影海报：大封面 + 底部渐变
@@ -182,9 +185,10 @@ static UIView *DKTPBuildOverlay(NSInteger style, CGFloat width, CGFloat height) 
             [overlay.layer addSublayer:gradient];
         }
         CAGradientLayer *fade = [CAGradientLayer layer];
+        CGFloat fadeAlpha = (adaptive && dark) ? 0.30 : 0.55;
         fade.colors = @[
             (__bridge id)[UIColor colorWithWhite:0 alpha:0].CGColor,
-            (__bridge id)[UIColor colorWithWhite:0 alpha:0.55].CGColor,
+            (__bridge id)[UIColor colorWithWhite:0 alpha:fadeAlpha].CGColor,
         ];
         fade.frame = CGRectMake(0, coverHeight - 90, width, 90);
         [overlay.layer addSublayer:fade];
@@ -228,6 +232,27 @@ static void DKTPApplyOtherProfile(AWEProfileBaseContainerViewController *vc) {
         UIEdgeInsets inset = collection.contentInset;
         inset.top = original + (style == 2 ? 60 : 120);
         collection.contentInset = inset;
+    }
+    // 深浅色自适应：给数据栏加一层可读性底（防御式，找不到就不加）。
+    if (DKTPOn(DKKeyOtherProfileAdaptiveScrim)) {
+        @try {
+            for (UIView *view in DKTPAllViews(vc.view)) {
+                if (![NSStringFromClass(view.class) containsString:@"SocialStatistic"]) continue;
+                UIView *host = view;
+                if ([view isKindOfClass:UICollectionViewCell.class]) {
+                    host = ((UICollectionViewCell *)view).contentView;
+                }
+                if (objc_getAssociatedObject(host, &kDKTPReadabilityKey)) continue;
+                UIView *fill = [[UIView alloc] initWithFrame:host.bounds];
+                fill.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+                fill.backgroundColor = [UIColor colorWithWhite:0 alpha:0.18];
+                fill.layer.cornerRadius = 12;
+                fill.userInteractionEnabled = NO;
+                [host insertSubview:fill atIndex:0];
+                objc_setAssociatedObject(host, &kDKTPReadabilityKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+            }
+        } @catch (__unused NSException *exception) {
+        }
     }
 }
 
@@ -411,5 +436,8 @@ static void DKTPApplyOtherExtras(AWEProfileBaseContainerViewController *vc) {
     });
     DKSettingsRegister(DKKeyOtherProfileRoseFollow, ^AWESettingItemModel *{
         return DKMakeSwitch(DKKeyOtherProfileRoseFollow, @"关注按钮玫瑰玻璃", @"他人主页的关注按钮换成柔和玫瑰色。");
+    });
+    DKSettingsRegister(DKKeyOtherProfileAdaptiveScrim, ^AWESettingItemModel *{
+        return DKMakeSwitch(DKKeyOtherProfileAdaptiveScrim, @"深浅色自适应", @"深色下减轻他人主页美化遮罩，并给数据栏加可读性底。");
     });
 }
