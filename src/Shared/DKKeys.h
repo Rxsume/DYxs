@@ -527,4 +527,22 @@ static NSString *const DKKeyWallpaperPickMessage = @"DYxsWallpaperPickMessage";
 // 清除壁纸动作行。
 static NSString *const DKKeyWallpaperClear = @"DYxsWallpaperClear";
 
+#pragma mark - 功能组：消息页小组件
+
+// 小组件总开关与各组件开关。
+static NSString *const DKKeyWidgetEnabled = @"DYxsWidgetEnabled";
+static NSString *const DKKeyWidgetClock = @"DYxsWidgetClock";
+static NSString *const DKKeyWidgetCountdown = @"DYxsWidgetCountdown";
+static NSString *const DKKeyWidgetQuote = @"DYxsWidgetQuote";
+static NSString *const DKKeyWidgetFortune = @"DYxsWidgetFortune";
+static NSString *const DKKeyWidgetMood = @"DYxsWidgetMood";
+static NSString *const DKKeyWidgetHabit = @"DYxsWidgetHabit";
+static NSString *const DKKeyWidgetCouple = @"DYxsWidgetCouple";
+// 小组件文字设置。
+static NSString *const DKKeyWidgetCountdownTitle = @"DYxsWidgetCountdownTitle";
+static NSString *const DKKeyWidgetCountdownDate = @"DYxsWidgetCountdownDate";
+static NSString *const DKKeyWidgetHabitName = @"DYxsWidgetHabitName";
+static NSString *const DKKeyWidgetCoupleNames = @"DYxsWidgetCoupleNames";
+static NSString *const DKKeyWidgetCoupleDate = @"DYxsWidgetCoupleDate";
+
 #endif /* DKKeys_h */
