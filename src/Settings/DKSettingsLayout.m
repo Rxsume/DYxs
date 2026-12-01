@@ -659,6 +659,17 @@ static NSArray<DKSettingsSection *> *DKBuildMain(void) {
                 DKRow(DKKeyWidgetCoupleDate, @"ic_text_outlined_20"),
             ]),
         ]),
+        DKPage(@"主页头部", @"ic_personcircleclean_outlined_20", @[
+            DKSectionWithFooter(@"主页头部", @"在主页顶部加一张封面卡，样式六选一；封面图、标题、副标题可自定义。头像光环与数据光效独立开关。", @[
+                DKRow(DKKeyHeaderStyle, @"ic_magic_outlined_20"),
+                DKRow(DKKeyHeaderPickCover, @"ic_magic_outlined_20"),
+                DKRow(DKKeyHeaderTitle, @"ic_text_outlined_20"),
+                DKRow(DKKeyHeaderSubtitle, @"ic_text_outlined_20"),
+                DKRow(DKKeyHeaderAvatarRing, @"ic_star_outlined_20"),
+                DKRow(DKKeyHeaderStatsGlow, @"ic_star_outlined_20"),
+                DKRow(DKKeyHeaderStatsGlowSpeed, @"ic_clock_outlined_20"),
+            ]),
+        ]),
     ]);
 
     DKSettingsPage *glass = [[DKSettingsPage alloc] initWithTitle:@"液态玻璃 (iOS26+)"

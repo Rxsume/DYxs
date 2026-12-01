@@ -545,4 +545,19 @@ static NSString *const DKKeyWidgetHabitName = @"DYxsWidgetHabitName";
 static NSString *const DKKeyWidgetCoupleNames = @"DYxsWidgetCoupleNames";
 static NSString *const DKKeyWidgetCoupleDate = @"DYxsWidgetCoupleDate";
 
+#pragma mark - 功能组：主页头部
+
+// 头部样式（单选，整数）：0 关闭 / 1 便当格 / 2 拍立得 / 3 杂志风 / 4 日历 / 5 明信片 / 6 波浪。
+static NSString *const DKKeyHeaderStyle = @"DYxsHeaderStyle";
+// 封面选图动作行。
+static NSString *const DKKeyHeaderPickCover = @"DYxsHeaderPickCover";
+// 头部标题与副标题。
+static NSString *const DKKeyHeaderTitle = @"DYxsHeaderTitle";
+static NSString *const DKKeyHeaderSubtitle = @"DYxsHeaderSubtitle";
+// 头像渐变光环开关。
+static NSString *const DKKeyHeaderAvatarRing = @"DYxsHeaderAvatarRing";
+// 数据光效开关与速度（百分比）。
+static NSString *const DKKeyHeaderStatsGlow = @"DYxsHeaderStatsGlow";
+static NSString *const DKKeyHeaderStatsGlowSpeed = @"DYxsHeaderStatsGlowSpeed";
+
 #endif /* DKKeys_h */
