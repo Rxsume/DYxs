@@ -80,6 +80,7 @@ FOUNDATION_EXPORT void DY778SLGroupTick(void);
 - (void)command:(NSString *)command activity:(NSString *)activityID room:(NSString *)roomID params:(NSDictionary *)params completion:(void (^)(NSDictionary *response, NSError *error))completion;
 - (void)postActivity:(NSString *)activityID room:(NSString *)roomID task:(NSDictionary *)task completion:(void (^)(NSDictionary *response, NSError *error))completion;
 - (void)executeTask:(NSString *)taskID activity:(NSString *)activityID room:(NSString *)roomID completion:(void (^)(NSDictionary *response, NSError *error))completion;
+- (void)executeTask:(NSString *)taskID activity:(NSString *)activityID room:(NSString *)roomID params:(NSDictionary *)extraParams completion:(void (^)(NSDictionary *response, NSError *error))completion;
 - (void)finish:(NSDictionary *)response error:(NSError *)error;
 @end
 

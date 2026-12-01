@@ -406,6 +406,7 @@ static NSArray<DKSettingsSection *> *DKBuildMain(void) {
                     DKRow(@"DKXSSuperLuckyCompact", @"ic_text_outlined_20"),
                     DKRow(@"DKXSSuperLuckyNotifyResult", @"ic_bell_outlined_20"),
                     DKRow(@"DKXSSuperLuckyAutoFollow", @"ic_userplus_outlined_20"),
+                    DKRow(@"DKXSSuperLuckySkipFansClub", @"ic_userplus_outlined_20"),
                     DKRow(@"DKXSSuperLuckyDrawReminder", @"ic_bell_outlined_20"),
                     DKRow(@"DKXSSuperLuckyDrawReminderSeconds", @"ic_clock_outlined_20"),
                     DKRow(@"DKXSLuckyDrawReminder", @"ic_bell_outlined_20"),

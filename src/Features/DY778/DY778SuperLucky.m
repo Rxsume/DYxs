@@ -385,8 +385,14 @@ static void DY778SLRecordResponse(NSString *command, NSDictionary *response, NSE
     [self command:@"detail" activity:activityID room:roomID params:task completion:completion];
 }
 - (void)executeTask:(NSString *)taskID activity:(NSString *)activityID room:(NSString *)roomID completion:(void (^)(NSDictionary *response, NSError *error))completion {
-    NSDictionary *params = @{@"task_id": taskID ?: @"", @"task_activity_id": activityID ?: @""};
-    [self command:@"execute_task" activity:activityID room:roomID params:params completion:completion];
+    [self executeTask:taskID activity:activityID room:roomID params:nil completion:completion];
+}
+- (void)executeTask:(NSString *)taskID activity:(NSString *)activityID room:(NSString *)roomID params:(NSDictionary *)extraParams completion:(void (^)(NSDictionary *response, NSError *error))completion {
+    NSMutableDictionary *params = [NSMutableDictionary dictionaryWithDictionary:@{@"task_id": taskID ?: @"", @"task_activity_id": activityID ?: @""}];
+    for (NSString *key in @[@"b_type_new", @"sub_b_type", @"sec_shop_id", @"extra"]) {
+        if (extraParams[key]) params[key] = extraParams[key];
+    }
+    [self command:@"execute_task" activity:activityID room:roomID params:[params copy] completion:completion];
 }
 @end
 
@@ -617,16 +623,26 @@ static NSString *DY778SLQueryValue(NSString *text, NSString *key) {
         NSString *activityID = DY778SLQueryValue(bdxURL, @"activity_id") ?: DY778SLQueryValue(bdxURL, @"activityId") ?: DY778SLQueryValue(bdxURL, @"lottery_id");
         NSString *roomID = DY778SLQueryValue(bdxURL, @"room_id") ?: DY778SLQueryValue(bdxURL, @"roomId");
         if (activityID.length) {
-            return @{@"activityID": activityID, @"roomID": roomID ?: _roomID ?: @"", @"source": @"bdx"};
+            // detail 侧参数（1.1-2 同款）：URL 里带了就透传，没带不硬凑。
+            NSMutableDictionary *params = [NSMutableDictionary dictionary];
+            for (NSString *key in @[@"b_type_new", @"sub_b_type", @"sec_shop_id", @"extra"]) {
+                NSString *value = DY778SLQueryValue(bdxURL, key);
+                if (value.length) params[key] = value;
+            }
+            return @{@"activityID": activityID, @"roomID": roomID ?: _roomID ?: @"", @"source": @"bdx", @"params": [params copy]};
         }
     }
     // 线索 ②：组件图 BFS（Seeds）。KVC 遍历主线程开销大，单独 120 秒节流，
     // 预算 80，避免超级福袋房间掉帧/切房卡顿。
     if (!_host) return nil;
     static NSTimeInterval lastSeedsAt = 0;
+    static NSString *lastSeedsRoomID = nil;
     NSTimeInterval seedsNow = [NSDate date].timeIntervalSince1970;
+    // 换房后立即允许跑一次 Seeds：静态节流跨房保留会让新房头两分钟发现不了。
+    if (![lastSeedsRoomID isEqualToString:_roomID ?: @""]) lastSeedsAt = 0;
     if (seedsNow - lastSeedsAt < 120) return nil;
     lastSeedsAt = seedsNow;
+    lastSeedsRoomID = [_roomID copy];
     static NSArray<NSString *> *keys;
     static dispatch_once_t once;
     dispatch_once(&once, ^{
@@ -649,7 +665,12 @@ static NSString *DY778SLQueryValue(NSString *text, NSString *key) {
             NSString *activityID = DY778SLText(dict[@"activity_id"]) ?: DY778SLText(dict[@"activityID"]) ?: DY778SLText(dict[@"lottery_id"]);
             if (activityID.length) {
                 NSString *roomID = DY778SLText(dict[@"room_id"]) ?: DY778SLText(dict[@"roomID"]);
-                return @{@"activityID": activityID, @"roomID": roomID ?: _roomID ?: @"", @"source": @"seeds-dict"};
+                NSMutableDictionary *params = [NSMutableDictionary dictionary];
+                for (NSString *key in @[@"b_type_new", @"sub_b_type", @"sec_shop_id", @"extra"]) {
+                    NSString *value = DY778SLText(dict[key]);
+                    if (value.length) params[key] = value;
+                }
+                return @{@"activityID": activityID, @"roomID": roomID ?: _roomID ?: @"", @"source": @"seeds-dict", @"params": [params copy]};
             }
             for (id value in dict.allValues) if (value) [queue addObject:value];
             continue;
@@ -681,7 +702,7 @@ static NSString *DY778SLQueryValue(NSString *text, NSString *key) {
     NSTimeInterval now = [NSDate date].timeIntervalSince1970;
     // 切房转场后 2 秒内不跑发现，避免转场期主线程再加负。
     if (now - _activatedAt < 2) return;
-    if (now - _lastDiscoveryAt < 15) return;
+    if (now - _lastDiscoveryAt < 8) return;
     _lastDiscoveryAt = now;
     NSDictionary *candidate = [self DY778SLDiscoverCandidate];
     NSString *activityID = candidate[@"activityID"];
@@ -695,7 +716,8 @@ static NSString *DY778SLQueryValue(NSString *text, NSString *key) {
     _requestInFlight = YES;
     _lastCommand = @"detail";
     __weak typeof(self) weakSelf = self;
-    [_nativeCall command:@"detail" activity:activityID room:roomID params:nil completion:^(NSDictionary *response, NSError *error) {
+    NSDictionary *detailParams = [candidate[@"params"] isKindOfClass:NSDictionary.class] ? candidate[@"params"] : nil;
+    [_nativeCall command:@"detail" activity:activityID room:roomID params:detailParams completion:^(NSDictionary *response, NSError *error) {
         __strong typeof(weakSelf) strongSelf = weakSelf;
         if (!strongSelf) return;
         strongSelf.requestInFlight = NO;
@@ -710,6 +732,10 @@ static NSString *DY778SLQueryValue(NSString *text, NSString *key) {
             NSDictionary *data = response[@"data"];
             tasks = data[@"task_infos_v2"] ?: data[@"tasks"] ?: data[@"taskInfos"];
         }
+        if (!tasks && [response[@"result"] isKindOfClass:NSDictionary.class]) {
+            NSDictionary *result = response[@"result"];
+            tasks = result[@"task_infos_v2"] ?: result[@"tasks"] ?: result[@"taskInfos"];
+        }
         NSMutableDictionary *context = [NSMutableDictionary dictionary];
         if ([tasks isKindOfClass:NSDictionary.class]) [context addEntriesFromDictionary:tasks];
         else if ([tasks isKindOfClass:NSArray.class] && ((NSArray *)tasks).count) {
@@ -719,6 +745,7 @@ static NSString *DY778SLQueryValue(NSString *text, NSString *key) {
         }
         context[@"activityID"] = activityID;
         context[@"activity_id"] = activityID;
+        if (detailParams.count) [context addEntriesFromDictionary:detailParams];
         if (roomID.length) { context[@"roomID"] = roomID; context[@"room_id"] = roomID; }
         [DY778Preferences() setObject:[context copy] forKey:[NSString stringWithUTF8String:DY778SLTaskContextRecordKey]];
         DY778SLTaskContext *detailContext = [[DY778SLTaskContext alloc] initWithDictionary:context];
@@ -807,7 +834,7 @@ static NSString *DY778SLQueryValue(NSString *text, NSString *key) {
     // 1.1-2 流程：execute_task 成功后补 participate（task_ids）。
     coordinator.lastCommand = @"execute_task";
     __weak typeof(self) weakSelf = self;
-    [coordinator.nativeCall executeTask:context.taskID activity:activityID room:coordinator.roomID completion:^(NSDictionary *response, NSError *error) {
+    [coordinator.nativeCall executeTask:context.taskID activity:activityID room:coordinator.roomID params:task completion:^(NSDictionary *response, NSError *error) {
         __strong typeof(weakSelf) strongSelf = weakSelf;
         if (!strongSelf) return;
         DY778SLRecordResponse(@"execute_task", response, error);
