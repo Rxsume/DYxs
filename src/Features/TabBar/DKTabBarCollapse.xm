@@ -6,6 +6,7 @@
 
 #import "DKTabBarCollapse.h"
 #import "DKGlassTabBar.h"
+#import "DKVideoFeedTable.h"
 #import "DKGlassGuard.h"
 #import "DKKeys.h"
 #import "DKSettings.h"
@@ -56,9 +57,11 @@ DKTabBarCollapseSide DKTabBarCollapseCurrentSide(void) {
     if (translation.y <= -kDKCollapseDistance) {
         _fired = YES;
         DKGlassTabBarSetCollapsed(YES);
+        DKVideoFeedTableRefreshAll();
     } else if (translation.y >= kDKExpandDistance) {
         _fired = YES;
         DKGlassTabBarSetCollapsed(NO);
+        DKVideoFeedTableRefreshAll();
     }
 }
 
