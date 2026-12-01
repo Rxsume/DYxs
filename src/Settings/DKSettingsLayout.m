@@ -676,6 +676,15 @@ static NSArray<DKSettingsSection *> *DKBuildMain(void) {
                 DKRow(DKKeyPillIndicatorStyle, @"ic_magic_outlined_20"),
             ]),
         ]),
+        DKPage(@"氛围动效", @"ic_star_outlined_20", @[
+            DKSectionWithFooter(@"氛围动效", @"给主页与消息页背景加光球和星点粒子，可选视差与密度。", @[
+                DKRow(DKKeyAmbienceOrbs, @"ic_star_outlined_20"),
+                DKRow(DKKeyAmbienceParallax, @"ic_star_outlined_20"),
+                DKRow(DKKeyAmbienceSparkles, @"ic_star_outlined_20"),
+                DKRow(DKKeyAmbienceSparkleDensity, @"ic_clock_outlined_20"),
+                DKRow(DKKeyAmbiencePages, @"ic_magic_outlined_20"),
+            ]),
+        ]),
     ]);
 
     DKSettingsPage *glass = [[DKSettingsPage alloc] initWithTitle:@"液态玻璃 (iOS26+)"

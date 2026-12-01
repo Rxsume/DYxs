@@ -566,4 +566,15 @@ static NSString *const DKKeyHeaderStatsGlowSpeed = @"DYxsHeaderStatsGlowSpeed";
 static NSString *const DKKeyPillIndicator = @"DYxsPillIndicator";
 static NSString *const DKKeyPillIndicatorStyle = @"DYxsPillIndicatorStyle";
 
+#pragma mark - 功能组：氛围动效
+
+// 光球与视差开关。
+static NSString *const DKKeyAmbienceOrbs = @"DYxsAmbienceOrbs";
+static NSString *const DKKeyAmbienceParallax = @"DYxsAmbienceParallax";
+// 星点粒子开关与密度（百分比）。
+static NSString *const DKKeyAmbienceSparkles = @"DYxsAmbienceSparkles";
+static NSString *const DKKeyAmbienceSparkleDensity = @"DYxsAmbienceSparkleDensity";
+// 作用页面（单选，整数）：0 主页和消息页 / 1 仅主页 / 2 仅消息页。
+static NSString *const DKKeyAmbiencePages = @"DYxsAmbiencePages";
+
 #endif /* DKKeys_h */
