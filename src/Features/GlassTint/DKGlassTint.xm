@@ -14,7 +14,8 @@
 #import <objc/runtime.h>
 
 static NSUserDefaults *DKTDefaults(void) { return NSUserDefaults.standardUserDefaults; }
-static BOOL DKTOn(void) { return [DKTDefaults() boolForKey:DKKeyGlassTintEnabled]; }
+static BOOL DKDySkinOn(void) { return [NSUserDefaults.standardUserDefaults boolForKey:DKKeyDySkinEnabled]; }
+static BOOL DKTOn(void) { return DKDySkinOn() && [DKTDefaults() boolForKey:DKKeyGlassTintEnabled]; }
 
 static char kDKTOverlayKey;
 static char kDKTSignatureKey;

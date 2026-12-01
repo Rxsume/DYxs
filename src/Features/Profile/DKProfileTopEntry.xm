@@ -120,7 +120,7 @@ static BOOL DKProfileTopEntryPlace(UIView *container, AWEProfileNavigationBaseCo
         [container addSubview:button];
     }
     button.frame = frame;
-    button.alpha = menu.alpha;
+    button.alpha = 1.0; // 齿轮子视图已各自镜像透明度，按钮本身不跟 menu.alpha（为 0 时整钮不可点）
     button.accessibilityLabel = DKProfileEntryTitle();
     button.disc.frame = [disc convertRect:disc.bounds toView:menu];
     button.disc.layer.cornerRadius = disc.layer.cornerRadius;

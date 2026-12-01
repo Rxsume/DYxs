@@ -12,56 +12,8 @@
 
 %ctor {
     // ---------- 3a：底栏与顶栏 ----------
-    DKSettingsRegister(@"DKXSHideBottomDot", ^AWESettingItemModel *{
-        return DKMakeSwitch(@"DKXSHideBottomDot", @"隐藏底栏红点", @"隐藏底栏上的红点角标。");
-    });
-    DKSettingsRegister(@"DKXSHideDoubleColumnEntry", ^AWESettingItemModel *{
-        return DKMakeSwitch(@"DKXSHideDoubleColumnEntry", @"隐藏双列箭头", @"隐藏底栏双列入口箭头。");
-    });
-    DKSettingsRegister(@"DKXSHideShopButton", ^AWESettingItemModel *{
-        return DKMakeSwitch(@"DKXSHideShopButton", @"隐藏底栏商城", @"隐藏底栏商城按钮。");
-    });
-    DKSettingsRegister(@"DKXSHideMessageButton", ^AWESettingItemModel *{
-        return DKMakeSwitch(@"DKXSHideMessageButton", @"隐藏底栏消息", @"隐藏底栏消息按钮。");
-    });
-    DKSettingsRegister(@"DKXSHideFriendsButton", ^AWESettingItemModel *{
-        return DKMakeSwitch(@"DKXSHideFriendsButton", @"隐藏底栏朋友", @"隐藏底栏朋友按钮。");
-    });
-    DKSettingsRegister(@"DKXSHidePlusButton", ^AWESettingItemModel *{
-        return DKMakeSwitch(@"DKXSHidePlusButton", @"隐藏底栏加号", @"隐藏底栏中间加号按钮。");
-    });
-    DKSettingsRegister(@"DKXSHideMyButton", ^AWESettingItemModel *{
-        return DKMakeSwitch(@"DKXSHideMyButton", @"隐藏底栏我的", @"隐藏底栏我的按钮。");
-    });
-    DKSettingsRegister(@"DKXSHideComment", ^AWESettingItemModel *{
-        return DKMakeSwitch(@"DKXSHideComment", @"隐藏底栏评论", @"上游标题如此；实现为移除评论输入背景视图（见 REPORT.md）。");
-    });
-    DKSettingsRegister(@"DKXSHideHotSearch", ^AWESettingItemModel *{
-        return DKMakeSwitch(@"DKXSHideHotSearch", @"隐藏底栏热榜", @"隐藏热搜底部视图。");
-    });
-    DKSettingsRegister(@"DKXSHidePadTabBarElements", ^AWESettingItemModel *{
-        return DKMakeSwitch(@"DKXSHidePadTabBarElements", @"精简平板底栏", @"隐藏平板底栏元素容器。");
-    });
-    DKSettingsRegister(@"DKXSHideEntry", ^AWESettingItemModel *{
-        return DKMakeSwitch(@"DKXSHideEntry", @"隐藏全屏观看", @"隐藏全屏观看入口（原始位置仍可点击）。");
-    });
-    DKSettingsRegister(@"DKXSRemoveEntry", ^AWESettingItemModel *{
-        return DKMakeSwitch(@"DKXSRemoveEntry", @"移除全屏观看", @"完全移除全屏观看入口，不可点击。");
-    });
 
     // ---------- 3b：侧边栏、消息页、搜索与关注 ----------
-    DKSettingsRegister(@"DKXSHideLeftSideBar", ^AWESettingItemModel *{
-        return DKMakeSwitch(@"DKXSHideLeftSideBar", @"隐藏左侧边栏", @"隐藏左侧边栏入口图标。");
-    });
-    DKSettingsRegister(@"DKXSHideSidebarDot", ^AWESettingItemModel *{
-        return DKMakeSwitch(@"DKXSHideSidebarDot", @"隐藏侧栏红点", @"隐藏侧边栏与顶栏 CTA 的红点。");
-    });
-    DKSettingsRegister(@"DKXSHideSidebarRecentApps", ^AWESettingItemModel *{
-        return DKMakeSwitch(@"DKXSHideSidebarRecentApps", @"隐藏常用小程序", @"隐藏侧边栏常用小程序模块；开任一侧栏精简开关时侧栏顶区只保留天气、设置、扫一扫（见 REPORT.md）。");
-    });
-    DKSettingsRegister(@"DKXSHideSidebarRecentUsers", ^AWESettingItemModel *{
-        return DKMakeSwitch(@"DKXSHideSidebarRecentUsers", @"隐藏常访问的人", @"隐藏侧边栏常访问的人模块；同上，顶区副作用见 REPORT.md。");
-    });
     DKSettingsRegister(@"DKXSHideAvatarList", ^AWESettingItemModel *{
         return DKMakeSwitch(@"DKXSHideAvatarList", @"隐藏消息头像列表", @"隐藏消息页头像列表（将其高度压到最小）。");
     });

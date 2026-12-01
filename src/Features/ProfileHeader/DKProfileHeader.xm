@@ -17,7 +17,8 @@
 #import <objc/runtime.h>
 
 static NSUserDefaults *DKHDefaults(void) { return NSUserDefaults.standardUserDefaults; }
-static BOOL DKHOn(NSString *key) { return [DKHDefaults() boolForKey:key]; }
+static BOOL DKDySkinOn(void) { return [NSUserDefaults.standardUserDefaults boolForKey:DKKeyDySkinEnabled]; }
+static BOOL DKHOn(NSString *key) { return DKDySkinOn() && [DKHDefaults() boolForKey:key]; }
 static NSInteger DKHStyle(void) { return [DKHDefaults() integerForKey:DKKeyHeaderStyle]; }
 
 static NSString *DKHCoverPath(void) {

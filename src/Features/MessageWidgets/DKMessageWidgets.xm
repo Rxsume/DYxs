@@ -26,7 +26,8 @@ static char kDKWidgetTimerKey;
 void DKWInstallCard(UITableView *table);
 
 static NSUserDefaults *DKWDefaults(void) { return NSUserDefaults.standardUserDefaults; }
-static BOOL DKWOn(NSString *key) { return [DKWDefaults() boolForKey:key]; }
+static BOOL DKDySkinOn(void) { return [NSUserDefaults.standardUserDefaults boolForKey:DKKeyDySkinEnabled]; }
+static BOOL DKWOn(NSString *key) { return DKDySkinOn() && [DKWDefaults() boolForKey:key]; }
 
 static NSString *DKWTodayKey(void) {
     NSDateFormatter *f = [[NSDateFormatter alloc] init];

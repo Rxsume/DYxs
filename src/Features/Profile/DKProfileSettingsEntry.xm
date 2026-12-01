@@ -191,9 +191,35 @@ static UIViewController *DKEntryPresenter(UIView *view) {
     return nil;
 }
 
+static NSString *gDKEntryLastTap = nil;
+
+static UIViewController *DKEntryTopmostPresenter(UIView *view) {
+    UIViewController *presenter = DKEntryPresenter(view);
+    if (!presenter) {
+        UIWindow *window = view.window;
+        if (!window) {
+            for (UIScene *scene in UIApplication.sharedApplication.connectedScenes) {
+                if (![scene isKindOfClass:UIWindowScene.class]) continue;
+                for (UIWindow *candidate in ((UIWindowScene *)scene).windows) {
+                    if (candidate.isKeyWindow) { window = candidate; break; }
+                }
+                if (window) break;
+            }
+        }
+        presenter = window.rootViewController;
+    }
+    while (presenter.presentedViewController) presenter = presenter.presentedViewController;
+    return presenter;
+}
+
 void DKProfileEntryConfigureButton(UIButton *button) {
     [button addAction:[UIAction actionWithHandler:^(UIAction *action) {
-        DKSettingsOpenMain(DKEntryPresenter(action.sender));
+        UIViewController *presenter = DKEntryTopmostPresenter((UIView *)action.sender);
+        gDKEntryLastTap = [NSString stringWithFormat:@"%@ presenter=%@ nav=%d",
+            [NSDate date], presenter ? NSStringFromClass(presenter.class) : @"(nil)",
+            presenter.navigationController != nil];
+        // 改走面板弹出：push 在主页导航栈上可能被抖音拦下且无反馈。
+        if (presenter) DKSettingsPresentMainPanel(presenter);
     }] forControlEvents:UIControlEventTouchUpInside];
 }
 
@@ -217,9 +243,9 @@ void DKProfileSettingsEntryRefresh(void) {
 
 NSString *DKProfileSettingsEntryStatus(void) {
     NSMutableString *out = [NSMutableString string];
-    [out appendFormat:@"主页入口=%d 位置=%ld 名称=%@ 功能区移除=%d 已见原生功能区=%lu 最近一次让位：%@\n", DKPrefBool(DKKeyProfileSettingsEntry),
+    [out appendFormat:@"主页入口=%d 位置=%ld 名称=%@ 功能区移除=%d 已见原生功能区=%lu 最近一次让位：%@ 最近点击：%@\n", DKPrefBool(DKKeyProfileSettingsEntry),
         (long)DKEntryPosition(), DKProfileEntryTitle(), DKPrefBool(DKKeyProfileRemoveServiceArea), (unsigned long)gDKEntryHolders.allObjects.count,
-        gDKEntryLastTrim ?: @"无"];
+        gDKEntryLastTrim ?: @"无", gDKEntryLastTap ?: @"无"];
     for (AWEProfileEAVajraViewHolder *holder in gDKEntryHolders.allObjects) {
         NSMutableArray<NSString *> *titles = [NSMutableArray array];
         for (id card in [holder cardList]) {

@@ -13,10 +13,6 @@
 #import "DKXSFloatingButtonCoordinator.h"
 
 %ctor {
-    DKSettingsRegister(@"DKXSEnableFloatSpeedButton", ^AWESettingItemModel *{
-        return DKMakeSwitch(@"DKXSEnableFloatSpeedButton", @"启用快捷倍速按钮",
-                            @"播放页悬浮一个可拖动的倍速按钮，点击切换倍速。");
-    });
     DKSettingsRegister(@"DKXSEnableFloatClearButton", ^AWESettingItemModel *{
         return DKMakeSwitch(@"DKXSEnableFloatClearButton", @"一键清屏按钮",
                             @"播放页悬浮一个清屏按钮，点击隐藏页面元素，再点恢复。");
@@ -25,25 +21,9 @@
         return DKMakeSwitch(@"DKXSShowExactInteractionCounts", @"显示完整互动数",
                             @"点赞、评论、收藏、转发显示完整数字，1 万以上不再缩写。");
     });
-    DKSettingsRegister(@"DKXSHideSpeed", ^AWESettingItemModel *{
-        return DKMakeSwitch(@"DKXSHideSpeed", @"清屏隐藏倍速按钮",
-                            @"进入清屏时隐藏倍速按钮。");
-    });
-    DKSettingsRegister(@"DKXSAutoHideSpeedButton", ^AWESettingItemModel *{
-        return DKMakeSwitch(@"DKXSAutoHideSpeedButton", @"自动隐藏快捷倍速按钮",
-                            @"一段时间不操作后倍速按钮收到屏幕边缘。");
-    });
-    DKSettingsRegister(@"DKXSSpeedButtonStickToEdge", ^AWESettingItemModel *{
-        return DKMakeSwitch(@"DKXSSpeedButtonStickToEdge", @"固定倍速按钮贴边",
-                            @"拖动倍速按钮时贴边吸附。");
-    });
     DKSettingsRegister(@"DKXSClearButtonStickToEdge", ^AWESettingItemModel *{
         return DKMakeSwitch(@"DKXSClearButtonStickToEdge", @"固定清屏按钮贴边",
                             @"拖动清屏按钮时贴边吸附。");
-    });
-    DKSettingsRegister(@"DKXSSpeedButtonShowX", ^AWESettingItemModel *{
-        return DKMakeSwitch(@"DKXSSpeedButtonShowX", @"倍速按钮显示后缀",
-                            @"倍速数字后加 x，如 2x。");
     });
     DKSettingsRegister(@"DKXSHideTabBar", ^AWESettingItemModel *{
         return DKMakeSwitch(@"DKXSHideTabBar", @"清屏隐藏底栏",
@@ -80,12 +60,6 @@
     DKSettingsRegister(@"DKXSHideStatusBarOnClear", ^AWESettingItemModel *{
         return DKMakeSwitch(@"DKXSHideStatusBarOnClear", @"清屏隐藏状态栏",
                             @"清屏时触发系统重新评估状态栏显隐。");
-    });
-    DKSettingsRegister(@"DKXSSpeedButtonSize", ^AWESettingItemModel *{
-        return DKMakeUnitSlider(@"DKXSSpeedButtonSize", @"快捷倍速按钮大小", @"倍速按钮的直径。",
-                                20, 60, 32, @" pt", ^(NSInteger value) {
-                                  [DKXSFloatingButtonCoordinator reloadConfiguration];
-                                });
     });
     DKSettingsRegister(@"DKXSEnableFloatClearButtonSize", ^AWESettingItemModel *{
         // 键名是上游原名的直译（DYYYEnableFloatClearButtonSize），虽然读起来像开关，

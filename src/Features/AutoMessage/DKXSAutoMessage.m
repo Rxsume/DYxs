@@ -4,7 +4,6 @@
 #import "DKXSAutoMessageQuietHoursPanel.h"
 #import "DKXSAutoMessageEditor.h"
 #import "DKXSIMService.h"
-#import "DKXSFriendShareService.h"
 
 #import "DKXSAwemeHeaders.h"
 #import "DKXSSettingsHelper.h"
@@ -18,9 +17,6 @@ static NSString *const kDKXSAutoMessageNoSendTime = @"DKXSAutoMessageNoSendTime"
 static NSString *const kDKXSAutoMessageToast = @"DKXSAutoMessageToastEnabled";
 static NSString *const kDKXSAutoMessageAllSentToast = @"DKXSAutoMessageAllSentToastEnabled";
 
-static NSString *const kDKXSFriendShareEnabled = @"DKXSFriendShareFeedEnabled";
-static NSString *const kDKXSFriendShareAutoRefresh = @"DKXSFriendShareAutoRefreshEnabled";
-static NSString *const kDKXSFriendShareFriends = @"DKXSFriendShareFeedFriends";
 
 @implementation DKXSAutoMessage
 
@@ -379,10 +375,6 @@ static NSString *const kDKXSFriendShareFriends = @"DKXSFriendShareFeedFriends";
     [self processDailyConfigs:configs completion:^{ processing = NO; }];
 }
 
-+ (void)scanFriendSharesWithToast:(BOOL)showToast {
-    [DKXSFriendShareService scanWithToast:showToast];
-}
-
 #pragma mark - 互关好友数据
 
 + (id)friendValue:(id)object keys:(NSArray<NSString *> *)keys {
@@ -594,27 +586,8 @@ static NSString *const kDKXSFriendShareFriends = @"DKXSFriendShareFeedFriends";
     AWESettingItemModel *toast = [self setting:@{ @"identifier" : kDKXSAutoMessageToast, @"title" : @"显示发送提示", @"detail" : @"", @"cellType" : @6, @"imageName" : @"ic_bell_outlined_20" }];
     AWESettingItemModel *allToast = [self setting:@{ @"identifier" : kDKXSAutoMessageAllSentToast, @"title" : @"显示已全部发送提示", @"detail" : @"", @"cellType" : @6, @"imageName" : @"ic_bell_outlined_20" }];
 
-    AWESettingItemModel *feedEnabled = [self setting:@{ @"identifier" : kDKXSFriendShareEnabled, @"title" : @"启用好友分享进推荐", @"detail" : @"", @"cellType" : @6, @"imageName" : @"ic_video_outlined_20" }];
-    AWESettingItemModel *autoRefresh = [self setting:@{ @"identifier" : kDKXSFriendShareAutoRefresh, @"title" : @"每次打开抖音刷新", @"subTitle" : @"继续推送未刷分享，并加入新分享", @"detail" : @"", @"cellType" : @6, @"imageName" : @"ic_circlearrowin_outlined_20" }];
-    AWESettingItemModel *sourceFriends = [self setting:@{ @"identifier" : kDKXSFriendShareFriends, @"title" : @"选择分享来源好友", @"detail" : @"", @"cellType" : @26, @"imageName" : @"ic_user_outlined_20" }];
-    sourceFriends.detail = [NSString stringWithFormat:@"%lu 人", (unsigned long)[[[self defaults] arrayForKey:kDKXSFriendShareFriends] count]];
-    sourceFriends.cellTappedBlock = ^{
-        [DKXSAutoMessagePanel showFriendsFrom:rootViewController selectedIDs:[[self defaults] arrayForKey:kDKXSFriendShareFriends] completion:^(NSArray<NSDictionary *> *friends) {
-            NSMutableArray *ids = [NSMutableArray array];
-            for (NSDictionary *friend in friends) if ([friend[@"userID"] length]) [ids addObject:friend[@"userID"]];
-            [[self defaults] setObject:ids forKey:kDKXSFriendShareFriends];
-            sourceFriends.detail = [NSString stringWithFormat:@"%lu 人", (unsigned long)ids.count];
-            [sourceFriends refreshCell];
-        }];
-    };
-    AWESettingItemModel *scan = [self setting:@{ @"identifier" : @"DKXSFriendShareScan", @"title" : @"立即扫描好友分享", @"detail" : @"扫描", @"cellType" : @26, @"imageName" : @"ic_videosearch_outlined_20" }];
-    scan.cellTappedBlock = ^{ [self scanFriendSharesWithToast:YES]; };
-    AWESettingItemModel *clear = [self setting:@{ @"identifier" : @"DKXSFriendShareClear", @"title" : @"清除已刷记录", @"detail" : @"", @"cellType" : @26, @"imageName" : @"ic_trash_outlined_20" }];
-    clear.cellTappedBlock = ^{ [DKXSFriendShareService clearWatched]; [DKXSUtils showToast:@"已清除当前账户的已刷记录"]; };
-
     return @[
-        [DKXSSettingsHelper createSectionWithTitle:@"自动消息" footerTitle:@"开启后在抖音启动时处理配置；不发送时间段内不会触发。" items:@[enabled, configs, status, keyword, noSend, toast, allToast]],
-        [DKXSSettingsHelper createSectionWithTitle:@"好友分享进推荐" footerTitle:@"未刷分享会保存到下次打开；刷视频途中收到的新分享接在当前视频后，刷完后继续原推荐。手动划走或播完一轮记为已刷，搜索或退出保留未刷记录。" items:@[feedEnabled, autoRefresh, sourceFriends, scan, clear]]
+        [DKXSSettingsHelper createSectionWithTitle:@"自动消息" footerTitle:@"开启后在抖音启动时处理配置；不发送时间段内不会触发。" items:@[enabled, configs, status, keyword, noSend, toast, allToast]]
     ];
 }
 
