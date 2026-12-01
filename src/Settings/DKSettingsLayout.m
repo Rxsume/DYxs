@@ -642,6 +642,23 @@ static NSArray<DKSettingsSection *> *DKBuildMain(void) {
                 DKRow(DKKeyWallpaperClear, @"ic_eyeslash_outlined_20"),
             ]),
         ]),
+        DKPage(@"消息页小组件", @"ic_msg_outlined_20", @[
+            DKSectionWithFooter(@"小组件", @"在消息列表顶部显示一张卡片，逐项开关下面的小组件。日期按「年-月-日」填写，如 2027-01-01。", @[
+                DKRow(DKKeyWidgetEnabled, @"ic_msg_outlined_20"),
+                DKRow(DKKeyWidgetClock, @"ic_clock_outlined_20"),
+                DKRow(DKKeyWidgetCountdown, @"ic_clock_outlined_20"),
+                DKRow(DKKeyWidgetCountdownTitle, @"ic_text_outlined_20"),
+                DKRow(DKKeyWidgetCountdownDate, @"ic_text_outlined_20"),
+                DKRow(DKKeyWidgetQuote, @"ic_text_outlined_20"),
+                DKRow(DKKeyWidgetFortune, @"ic_star_outlined_20"),
+                DKRow(DKKeyWidgetMood, @"ic_star_outlined_20"),
+                DKRow(DKKeyWidgetHabit, @"ic_star_outlined_20"),
+                DKRow(DKKeyWidgetHabitName, @"ic_text_outlined_20"),
+                DKRow(DKKeyWidgetCouple, @"ic_star_outlined_20"),
+                DKRow(DKKeyWidgetCoupleNames, @"ic_text_outlined_20"),
+                DKRow(DKKeyWidgetCoupleDate, @"ic_text_outlined_20"),
+            ]),
+        ]),
     ]);
 
     DKSettingsPage *glass = [[DKSettingsPage alloc] initWithTitle:@"液态玻璃 (iOS26+)"
