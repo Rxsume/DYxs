@@ -577,4 +577,11 @@ static NSString *const DKKeyAmbienceSparkleDensity = @"DYxsAmbienceSparkleDensit
 // 作用页面（单选，整数）：0 主页和消息页 / 1 仅主页 / 2 仅消息页。
 static NSString *const DKKeyAmbiencePages = @"DYxsAmbiencePages";
 
+#pragma mark - 功能组：全局玻璃染色
+
+// 玻璃染色开关、颜色与浓度（百分比）。
+static NSString *const DKKeyGlassTintEnabled = @"DYxsGlassTintEnabled";
+static NSString *const DKKeyGlassTintColor = @"DYxsGlassTintColor";
+static NSString *const DKKeyGlassTintAlpha = @"DYxsGlassTintAlpha";
+
 #endif /* DKKeys_h */

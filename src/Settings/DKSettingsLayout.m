@@ -685,6 +685,13 @@ static NSArray<DKSettingsSection *> *DKBuildMain(void) {
                 DKRow(DKKeyAmbiencePages, @"ic_magic_outlined_20"),
             ]),
         ]),
+        DKPage(@"玻璃染色", @"ic_magic_outlined_20", @[
+            DKSectionWithFooter(@"玻璃染色", @"给界面里所有毛玻璃叠一层颜色，DYxs 玻璃与抖音原生玻璃一起生效。", @[
+                DKRow(DKKeyGlassTintEnabled, @"ic_magic_outlined_20"),
+                DKRow(DKKeyGlassTintColor, @"ic_magic_outlined_20"),
+                DKRow(DKKeyGlassTintAlpha, @"ic_clock_outlined_20"),
+            ]),
+        ]),
     ]);
 
     DKSettingsPage *glass = [[DKSettingsPage alloc] initWithTitle:@"液态玻璃 (iOS26+)"
