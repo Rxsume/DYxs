@@ -388,6 +388,25 @@ void DKSettingsPresentMainPanel(UIViewController *presenter) {
     [presenter presentViewController:nav animated:YES completion:nil];
 }
 
+void DKSettingsPresentMainPageModal(UIViewController *presenter) {
+    if (!presenter || presenter.presentedViewController) return;
+    AWESettingBaseViewController *page = DKMakeMainPage();
+    UINavigationController *nav = [[UINavigationController alloc] initWithRootViewController:page];
+    nav.modalPresentationStyle = UIModalPresentationPageSheet;
+    if (@available(iOS 15.0, *)) {
+        UISheetPresentationController *sheet = nav.sheetPresentationController;
+        sheet.detents = @[[UISheetPresentationControllerDetent largeDetent]];
+        sheet.prefersGrabberVisible = YES;
+        sheet.preferredCornerRadius = 20;
+    }
+    DKSettingsPanelDismissTarget *target = [DKSettingsPanelDismissTarget new];
+    target.controller = nav;
+    objc_setAssociatedObject(nav, &kDKPanelDismissTargetKey, target, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    page.navigationItem.rightBarButtonItem = [[UIBarButtonItem alloc] initWithTitle:@"完成"
+        style:UIBarButtonItemStyleDone target:target action:@selector(dk_dismissPanel)];
+    [presenter presentViewController:nav animated:YES completion:nil];
+}
+
 void DKSettingsPushSections(UIViewController *presenter, NSString *title, NSArray<AWESettingSectionModel *> *sections) {
     DKSettingsPushNotedSections(presenter, title, nil, sections);
 }
