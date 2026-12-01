@@ -601,14 +601,23 @@ static NSArray<DKSettingsSection *> *DKBuildMain(void) {
             DKRow(DKKeyDySkinEnabled, @"ic_magic_outlined_20"),
         ]),
         DKPage(@"壁纸", @"ic_magic_outlined_20", @[
-            DKSectionWithFooter(@"壁纸", @"把图片作主页与消息页的背景；分页面开启后可各页单独设图，没设的页用全局壁纸。模糊强度改完会重新生成模糊图，稍等片刻生效。", @[
+            DKSectionWithFooter(@"壁纸", @"把图片作主页与消息页的背景；分页面开启后可各页单独设图，没设的页用全局壁纸。深浅分开开启后按外观模式切浅/深壁纸，没选图时用内置默认渐变。模糊强度改完会重新生成模糊图，稍等片刻生效。", @[
                 DKRow(DKKeyWallpaperEnabled, @"ic_magic_outlined_20"),
                 DKRow(DKKeyWallpaperPickGlobal, @"ic_magic_outlined_20"),
                 DKRow(DKKeyWallpaperSeparate, @"ic_squaresplit_outlined_20"),
                 DKRow(DKKeyWallpaperPickProfile, @"ic_personcircleclean_outlined_20"),
                 DKRow(DKKeyWallpaperPickMessage, @"ic_msg_outlined_20"),
+                DKRow(DKKeyWallpaperLightDark, @"ic_squaresplit_outlined_20"),
+                DKRow(DKKeyWallpaperPickLight, @"ic_magic_outlined_20"),
+                DKRow(DKKeyWallpaperPickDark, @"ic_magic_outlined_20"),
                 DKRow(DKKeyWallpaperBlur, @"ic_magic_outlined_20"),
                 DKRow(DKKeyWallpaperClear, @"ic_eyeslash_outlined_20"),
+            ]),
+        ]),
+        DKPage(@"外观与玻璃", @"ic_magic_outlined_20", @[
+            DKSectionWithFooter(@"外观与玻璃", @"外观模式驱动深浅壁纸切换与他人主页自适应；液态玻璃样式作用于 DYxs 自己的玻璃面（悬浮菜单、横幅、他人主页玻璃卡）。", @[
+                DKRow(DKKeyAppearanceMode, @"ic_magic_outlined_20"),
+                DKRow(DKKeyLiquidGlassStyle, @"ic_magic_outlined_20"),
             ]),
         ]),
         DKPage(@"消息页小组件", @"ic_msg_outlined_20", @[
