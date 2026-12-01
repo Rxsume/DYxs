@@ -528,6 +528,18 @@ static NSString *const DKKeyOtherProfileCollectionCapsule = @"DYxsOtherProfileCo
 static NSString *const DKKeyOtherProfileCopyID = @"DYxsOtherProfileCopyID";
 static NSString *const DKKeyOtherProfileLikeLock = @"DYxsOtherProfileLikeLock";
 static NSString *const DKKeyOtherProfileRoseFollow = @"DYxsOtherProfileRoseFollow";
+static NSString *const DKKeyOtherProfileAdaptiveScrim = @"DYxsOtherProfileAdaptiveScrim";
+static NSString *const DKKeyBannerGlassEnabled = @"DYxsBannerGlassEnabled";
+static NSString *const DKKeyFloatMenuEnabled = @"DYxsFloatMenuEnabled";
+static NSString *const DKKeyProfileTabHideEnabled = @"DYxsProfileTabHideEnabled";
+static NSString *const DKKeyProfileTabHideWorks = @"DYxsProfileTabHideWorks";
+static NSString *const DKKeyProfileTabHideDynamics = @"DYxsProfileTabHideDynamics";
+static NSString *const DKKeyProfileTabHideLikes = @"DYxsProfileTabHideLikes";
+static NSString *const DKKeyProfileTabHideFavorites = @"DYxsProfileTabHideFavorites";
+static NSString *const DKKeyProfileTabHideCollections = @"DYxsProfileTabHideCollections";
+static NSString *const DKKeyProfileTabHideGoods = @"DYxsProfileTabHideGoods";
+static NSString *const DKKeyProfileTabHideMusic = @"DYxsProfileTabHideMusic";
+static NSString *const DKKeyProfileTabHideAlbums = @"DYxsProfileTabHideAlbums";
  // DySkin 美化总开关，默认开（%ctor registerDefaults）
 static NSString *const DKKeyWallpaperEnabled = @"DYxsWallpaperEnabled";
 // 分页面壁纸开关：主页、消息页各用各的图，未单独设置时用全局图。

@@ -675,10 +675,34 @@ static NSArray<DKSettingsSection *> *DKBuildMain(void) {
         DKPage(@"他人主页", @"ic_magic_outlined_20", @[
             DKSectionWithFooter(@"他人主页", @"给他人主页加美化覆盖层与小功能；封面图用主页头部的封面图，没设则用渐变。", @[
                 DKRow(DKKeyOtherProfileStyle, @"ic_magic_outlined_20"),
+                DKRow(DKKeyOtherProfileAdaptiveScrim, @"ic_magic_outlined_20"),
                 DKRow(DKKeyOtherProfileCollectionCapsule, @"ic_module_outlined_20"),
                 DKRow(DKKeyOtherProfileCopyID, @"ic_text_outlined_20"),
                 DKRow(DKKeyOtherProfileLikeLock, @"ic_star_outlined_20"),
                 DKRow(DKKeyOtherProfileRoseFollow, @"ic_star_outlined_20"),
+            ]),
+        ]),
+        DKPage(@"消息横幅", @"ic_bellslash_outlined", @[
+            DKSectionWithFooter(@"消息横幅", @"应用内消息横幅换成紧凑玻璃，头像带旋转彩色流光。", @[
+                DKRow(DKKeyBannerGlassEnabled, @"ic_bellslash_outlined"),
+            ]),
+        ]),
+        DKPage(@"主页悬浮菜单", @"ic_module_outlined_20", @[
+            DKSectionWithFooter(@"悬浮菜单", @"我主页悬浮一枚玻璃按钮，轻点展开全部功能与快捷项，长按可拖动、松手吸边。", @[
+                DKRow(DKKeyFloatMenuEnabled, @"ic_module_outlined_20"),
+            ]),
+        ]),
+        DKPage(@"作品栏标签", @"ic_squaresplit_outlined_20", @[
+            DKSectionWithFooter(@"作品栏标签", @"隐藏我主页作品栏选中的标签，至少保留一个。", @[
+                DKRow(DKKeyProfileTabHideEnabled, @"ic_squaresplit_outlined_20"),
+                DKRow(DKKeyProfileTabHideWorks, @"ic_text_outlined_20"),
+                DKRow(DKKeyProfileTabHideDynamics, @"ic_text_outlined_20"),
+                DKRow(DKKeyProfileTabHideLikes, @"ic_text_outlined_20"),
+                DKRow(DKKeyProfileTabHideFavorites, @"ic_text_outlined_20"),
+                DKRow(DKKeyProfileTabHideCollections, @"ic_text_outlined_20"),
+                DKRow(DKKeyProfileTabHideGoods, @"ic_text_outlined_20"),
+                DKRow(DKKeyProfileTabHideMusic, @"ic_text_outlined_20"),
+                DKRow(DKKeyProfileTabHideAlbums, @"ic_text_outlined_20"),
             ]),
         ]),
     ]);
