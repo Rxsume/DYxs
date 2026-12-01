@@ -318,6 +318,11 @@ static void DKProgressTimeSyncMargin(AWEFeedProgressSlider *slider, CGFloat desi
     DKProgressTimeStyle style = DKProgressTimeCurrentStyle();
     if (!slider || style == DKProgressTimeStyleOff) return;
 
+    // 每次布局都重关裁剪：抖音布局可能把 clipsToBounds 写回，同步时关一次不够。
+    self.clipsToBounds = NO;
+    self.superview.clipsToBounds = NO;
+    self.superview.superview.clipsToBounds = NO;
+
     UIFont *font = DKProgressTimeFont();
     CGRect bar = [self convertRect:slider.bounds fromView:slider];
     BOOL split = DKProgressTimeStyleSplit(style);

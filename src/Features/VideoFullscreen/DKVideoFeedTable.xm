@@ -193,7 +193,16 @@ BOOL DKVideoFeedTablePrepareForController(UIViewController *controller, UITableV
 
 %end
 
+static void DKSyncFeedTableLayout(UITableView *table, DKFeedTableLayoutStats *stats);
+
 %hook AWEFeedTableView
+
+// 表每次布局（滚动时频繁触发）都补正一次：收缩后即使没有控制器布局事件、
+// 抖音也不重写表 frame，撑高/还原也能在下一次表布局时生效。
+- (void)layoutSubviews {
+    %orig;
+    DKSyncFeedTableLayout(self, &gFeedTableLayoutStats);
+}
 
 - (void)setFrame:(CGRect)frame {
     CGRect adjusted = DKVideoFeedTableAdjustFrame(self, frame);
@@ -240,7 +249,8 @@ static void DKSyncFeedTableLayout(UITableView *table, DKFeedTableLayoutStats *st
 }
 
 static void DKFeedCollectTables(UIView *view, NSMutableArray<UITableView *> *out, NSUInteger depth) {
-    if (!view || depth > 12) return;
+    // 表在窗口下约 18 层，深度上限须盖过它，否则 RefreshAll 永远找不到表。
+    if (!view || depth > 40) return;
     Class cls = DKVideoFeedTableClass();
     if (cls && [view isKindOfClass:cls]) [out addObject:(UITableView *)view];
     for (UIView *sub in view.subviews) DKFeedCollectTables(sub, out, depth + 1);

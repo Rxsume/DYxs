@@ -1,5 +1,7 @@
 // 应用内消息横幅美化（DySkin 1.6.2 新增1 的行为重写，防御式）。
-// 横幅类名未在 40.1.0 头文件里定位到：只对类名含 Banner/Notice/PushBanner 的横幅视图
+// 横幅类名已按 DySkin 1.6.2 在 41.3.0 的运行日志校准：AWEInnerNotificationContainerView /
+// AWEIMPushView / AWEInnerPushCommonView / AWEMultiAccountInnerNotificationView 为真实横幅类，
+// 另保留 Banner/NoticeBar 等宽松匹配兜底。
 // 换紧凑玻璃材质并给头像加旋转彩色流光环；不动横幅的点击与回复逻辑。
 // 匹配不到类名时完全不动作，等横幅出现时的摇一摇导出校准。默认关，受总开关门控。
 #import <UIKit/UIKit.h>
@@ -17,7 +19,9 @@ static char kDKIBDoneKey;
 
 static BOOL DKIBIsBannerView(UIView *view) {
     NSString *name = NSStringFromClass(view.class);
-    return [name containsString:@"Banner"] || [name containsString:@"NoticeBar"] ||
+    return [name containsString:@"InnerNotification"] || [name containsString:@"IMPushView"] ||
+           [name containsString:@"InnerPush"] ||
+           [name containsString:@"Banner"] || [name containsString:@"NoticeBar"] ||
            [name containsString:@"PushBanner"] || [name containsString:@"InAppBanner"];
 }
 

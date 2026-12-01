@@ -685,6 +685,34 @@ static void DKSPInstallEntry(UIViewController *vc) {
     item.rightBarButtonItems = items;
 }
 
+// 41.3.0 消息页外层是 AWEIMMessageTabViewController，聊天列表是其子控制器：
+// 导航栏显示的是外层控制器的 navigationItem，只挂内层会看不见入口，两层都挂。
+%hook AWEIMMessageTabViewController
+
+- (void)viewDidLoad {
+    %orig;
+    DKSPInstallEntry((UIViewController *)self);
+}
+
+- (void)viewWillAppear:(BOOL)animated {
+    %orig;
+    DKSPInstallEntry((UIViewController *)self);
+}
+
+- (void)viewDidAppear:(BOOL)animated {
+    %orig;
+    DKSPInstallEntry((UIViewController *)self);
+}
+
+%new
+- (void)dksp_openPanel {
+    DKDySkinPanelViewController *panel = [DKDySkinPanelViewController new];
+    panel.modalPresentationStyle = UIModalPresentationPageSheet;
+    [(UIViewController *)self presentViewController:panel animated:YES completion:nil];
+}
+
+%end
+
 %hook AWEIMChatListViewController
 
 - (void)viewDidLoad {
@@ -693,6 +721,11 @@ static void DKSPInstallEntry(UIViewController *vc) {
 }
 
 - (void)viewWillAppear:(BOOL)animated {
+    %orig;
+    DKSPInstallEntry((UIViewController *)self);
+}
+
+- (void)viewDidAppear:(BOOL)animated {
     %orig;
     DKSPInstallEntry((UIViewController *)self);
 }
