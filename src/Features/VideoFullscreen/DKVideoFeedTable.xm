@@ -105,7 +105,7 @@ NSNumber *DKVideoFeedTableOriginalHeight(UIView *table) {
 
 // 底栏收缩成圆键时与视频全屏同等对待：视频表撑满整屏，否则圆键下方留一条黑底。
 static BOOL DKFeedStretchOn(void) {
-    return DKVideoFullscreenOn() || DKGlassTabBarCollapsedHitView() != nil;
+    return DKVideoFullscreenOn() || DKGlassTabBarIsCollapsed();
 }
 
 // 该视图所在视频表撑高前的高度，也就是 HUD 的钉位目标；不在撑高作用域内返回 0。

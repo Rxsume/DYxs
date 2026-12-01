@@ -33,6 +33,8 @@ UIView *DKGlassTabBarCollapsePlatter(void);
 CGRect DKGlassTabBarCollapseFrame(void);
 /// 收缩状态下接收触摸的圆键；未收缩时为 nil。
 UIView *DKGlassTabBarCollapsedHitView(void);
+/// 当前是否处于收缩状态（内部状态位，不依赖圆键视图是否已建立）。
+BOOL DKGlassTabBarIsCollapsed(void);
 
 /// 按当前设置重跑一次挂载与几何。给设置页用：改完立刻生效，不必等抖音下一次布局。
 void DKGlassTabBarRefresh(void);

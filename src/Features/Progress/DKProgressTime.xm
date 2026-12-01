@@ -336,11 +336,8 @@ static void DKProgressTimeSyncMargin(AWEFeedProgressSlider *slider, CGFloat desi
     }
     CGFloat top = [self pixelAligned:baseline - font.ascender];
     CGFloat height = ceil(font.lineHeight);
-    if (top + height > CGRectGetHeight(self.bounds)) {
-        // 下方放不下（进度条已贴底栏顶边，数字会落进底栏区域被挡住）时改放上方。
-        baseline = CGRectGetMaxY(bar) - DKProgressTimeAboveGap;
-        top = [self pixelAligned:baseline - font.ascender];
-    }
+    // 下方样式就放下方：数字落在容器下沿之外，靠同步时关掉裁剪显示（收缩撑高后底栏区透明）。
+    (void)height;
     CGFloat trailingX = _inlineFits ? CGRectGetMaxX(bar) + DKProgressTimeInlineGap : CGRectGetMaxX(bar) - trailingWidth;
     _trailingLabel.frame = CGRectMake([self pixelAligned:trailingX], top, trailingWidth, height);
     if (split) {
@@ -377,6 +374,10 @@ static void DKProgressTimeSync(UIView *container) {
     }
     view.slider = slider;
     view.frame = container.bounds;
+    // 下方读数要画到容器与 HUD 根视图下沿之外，关掉裁剪（表撑高时仍在 Cell 内）。
+    container.clipsToBounds = NO;
+    container.superview.clipsToBounds = NO;
+    view.clipsToBounds = NO;
     [view syncVisibility];
     [view refresh];
 }

@@ -147,7 +147,10 @@ void DKTabBarCollapseDetach(void) {
 // 系统展开时先显示胶囊再开始形变，收缩过程不会显示胶囊。
 - (void)setHidden:(BOOL)hidden {
     %orig;
-    if (!hidden) DKGlassTabBarPlatterDidShow(self);
+    if (!hidden) {
+        DKGlassTabBarPlatterDidShow(self);
+        DKVideoFeedTableRefreshAll();
+    }
 }
 
 %end
