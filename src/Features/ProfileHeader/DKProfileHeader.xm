@@ -3,7 +3,7 @@
 //  DYxs
 //
 //  主页头部样式（移植自 DySkin v1.6.0 的主页头部，按行为重写）：
-//  - 头部封面卡：6 种样式（便当格/拍立得/杂志风/日历/明信片/波浪），
+//  - 头部封面卡：8 种样式（便当格/拍立得/杂志风/日历/明信片/波浪/画廊/拼贴），
 //    封面图自选，标题/副标题自定义，挂在主页顶部并给列表加顶部内边距。
 //  - 头像渐变光环：给头像加一圈渐变描边。
 //  - 数据光效：给主页数据（关注/粉丝/获赞）格加流动渐变边框，速度可调。
@@ -272,6 +272,72 @@ static UIView *DKHBuildCard(NSInteger style, CGFloat width, CGFloat *outHeight) 
                 [texts.topAnchor constraintEqualToAnchor:card.topAnchor constant:18],
             ]];
             *outHeight = 170;
+            break;
+        }
+        case 7: { // 画廊（coverFlow）：中间大卡 + 两侧倾斜小卡
+            UIImageView *center = DKHCoverView(16);
+            [card addSubview:center];
+            center.translatesAutoresizingMaskIntoConstraints = NO;
+            UIImageView *left = DKHCoverView(12);
+            left.alpha = 0.55;
+            left.transform = CGAffineTransformMakeRotation(-0.10);
+            [card addSubview:left];
+            left.translatesAutoresizingMaskIntoConstraints = NO;
+            UIImageView *right = DKHCoverView(12);
+            right.alpha = 0.55;
+            right.transform = CGAffineTransformMakeRotation(0.10);
+            [card addSubview:right];
+            right.translatesAutoresizingMaskIntoConstraints = NO;
+            UIStackView *texts = [[UIStackView alloc] initWithArrangedSubviews:@[
+                DKHLabel(title, 20, YES, nil),
+                DKHLabel(subtitle, 13, NO, [UIColor colorWithWhite:1 alpha:0.75]),
+            ]];
+            texts.axis = UILayoutConstraintAxisVertical;
+            texts.alignment = UIStackViewAlignmentCenter;
+            texts.spacing = 4;
+            texts.translatesAutoresizingMaskIntoConstraints = NO;
+            [card addSubview:texts];
+            [NSLayoutConstraint activateConstraints:@[
+                [center.centerXAnchor constraintEqualToAnchor:card.centerXAnchor],
+                [center.topAnchor constraintEqualToAnchor:card.topAnchor constant:10],
+                [center.widthAnchor constraintEqualToConstant:150],
+                [center.heightAnchor constraintEqualToConstant:110],
+                [left.trailingAnchor constraintEqualToAnchor:center.leadingAnchor constant:-10],
+                [left.centerYAnchor constraintEqualToAnchor:center.centerYAnchor],
+                [left.widthAnchor constraintEqualToConstant:90],
+                [left.heightAnchor constraintEqualToConstant:84],
+                [right.leadingAnchor constraintEqualToAnchor:center.trailingAnchor constant:10],
+                [right.centerYAnchor constraintEqualToAnchor:center.centerYAnchor],
+                [right.widthAnchor constraintEqualToConstant:90],
+                [right.heightAnchor constraintEqualToConstant:84],
+                [texts.centerXAnchor constraintEqualToAnchor:card.centerXAnchor],
+                [texts.topAnchor constraintEqualToAnchor:center.bottomAnchor constant:8],
+            ]];
+            *outHeight = 176;
+            break;
+        }
+        case 8: { // 拼贴（pieces）：大小不一的图块拼贴 + 标题压底
+            CGFloat gap = 6;
+            CGFloat tileW = (width - 24 - gap * 2) / 3.0;
+            for (NSInteger i = 0; i < 3; i++) {
+                UIImageView *tile = DKHCoverView(10);
+                tile.frame = CGRectMake(12 + i * (tileW + gap), 8, tileW, i == 1 ? 118 : 92);
+                [card addSubview:tile];
+            }
+            UIStackView *texts = [[UIStackView alloc] initWithArrangedSubviews:@[
+                DKHLabel(title, 19, YES, nil),
+                DKHLabel(subtitle, 12, NO, [UIColor colorWithWhite:1 alpha:0.75]),
+            ]];
+            texts.axis = UILayoutConstraintAxisVertical;
+            texts.spacing = 3;
+            texts.translatesAutoresizingMaskIntoConstraints = NO;
+            [card addSubview:texts];
+            [NSLayoutConstraint activateConstraints:@[
+                [texts.leadingAnchor constraintEqualToAnchor:card.leadingAnchor constant:16],
+                [texts.trailingAnchor constraintEqualToAnchor:card.trailingAnchor constant:-16],
+                [texts.topAnchor constraintEqualToAnchor:card.topAnchor constant:134],
+            ]];
+            *outHeight = 182;
             break;
         }
         default:
@@ -561,7 +627,7 @@ static void DKHPickSource(UIViewController *presenter) {
 %ctor {
     DKSettingsRegister(DKKeyHeaderStyle, ^AWESettingItemModel *{
         return DKMakeChoice(DKKeyHeaderStyle, @"头部样式",
-                            @[ @"关闭", @"便当格", @"拍立得", @"杂志风", @"日历", @"明信片", @"波浪" ]);
+                            @[ @"关闭", @"便当格", @"拍立得", @"杂志风", @"日历", @"明信片", @"波浪", @"画廊", @"拼贴" ]);
     });
     DKSettingsRegister(DKKeyHeaderPickCover, ^AWESettingItemModel *{
         NSString *detail = DKHCoverImage() ? @"已设置，点击更换" : @"未设置";
