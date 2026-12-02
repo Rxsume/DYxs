@@ -118,72 +118,6 @@ static BOOL DY778LiveBindCommentRoom(id object, NSString *roomID) {
 static NSString *DY778LotteryID(id lottery) {
     return DY778LiveID(DY778Read(lottery, @"lotteryIdStr")) ?: DY778LiveID(DY778Read(lottery, @"lotteryId"));
 }
-// 41.2.0 兜底：配置字典里的 ID 键名可能与模型不同，多认两个写法。
-static NSString *DY778AnyLotteryID(id value) {
-    NSString *identifier = DY778LotteryID(value);
-    if (identifier.length) return identifier;
-    return DY778LiveID(DY778Read(value, @"lotteryID")) ?: DY778LiveID(DY778Read(value, @"lottery_id"));
-}
-static id DY778LotteryCandidateFromValue(id value) {
-    if (!value || value == NSNull.null) return nil;
-    if (DY778AnyLotteryID(value).length) return value;
-    if ([value isKindOfClass:NSDictionary.class]) {
-        for (id nested in ((NSDictionary *)value).allValues) {
-            if (DY778AnyLotteryID(nested).length) return nested;
-            if ([nested isKindOfClass:NSDictionary.class])
-                for (id deep in ((NSDictionary *)nested).allValues)
-                    if (DY778AnyLotteryID(deep).length) return deep;
-        }
-    }
-    return nil;
-}
-static char DY778SyncLotteryKey;
-// 诊断：最近一次出现的短触 item（福袋入口数据可能挂在它身上）。
-static id DY778DiagShortcutItem;
-// 41.2.0：setCurrentLottery:/p_receiveLotteryModel: 不再被调用，
-// currentLottery 恒为 nil（0.6.9.44 诊断 v2 实锤）；福袋数据改放在
-// lotteryConfigsNew/lotteryConfig/currentConfig 配置字典里，逐个扫描兜底。
-// 返回 1=store 已记录参与本场，0=store 可读但本场不在参与记录里（多半是上一场的残留状态），-1=读不到/无法判断。
-static NSInteger DY778StoreParticipationState(id store, NSString *lotteryID) {
-    if (!store || !lotteryID.length) return -1;
-    id value = DY778Read(store, @"participatedLotterys");
-    if (!value) return -1;
-    if ([value isKindOfClass:NSDictionary.class]) {
-        if (![(NSDictionary *)value count]) return -1;
-        return [(NSDictionary *)value objectForKey:lotteryID] ? 1 : 0;
-    }
-    if ([value isKindOfClass:NSArray.class] || [value isKindOfClass:NSSet.class]) {
-        NSArray *items = [value isKindOfClass:NSSet.class] ? [(NSSet *)value allObjects] : (NSArray *)value;
-        if (!items.count) return -1;
-        for (id item in items) {
-            if ([item isKindOfClass:NSString.class] && [item isEqual:lotteryID]) return 1;
-            if ([DY778AnyLotteryID(item) isEqual:lotteryID]) return 1;
-        }
-        return 0;
-    }
-    return -1;
-}
-static id DY778StoreLottery(id store) {
-    id lottery = DY778Read(store, @"currentLottery");
-    if (DY778AnyLotteryID(lottery).length) return lottery;
-    for (NSString *key in @[@"lotteryConfigsNew", @"lotteryConfig", @"currentConfig"]) {
-        id candidate = DY778LotteryCandidateFromValue(DY778Read(store, key));
-        if (candidate) return candidate;
-    }
-    // 41.2.0：同步数据入口 p_handleLotteryInfoSyncData: 捕获到的候选（挂在 store 上）。
-    id synced = store ? objc_getAssociatedObject(store, &DY778SyncLotteryKey) : nil;
-    if (DY778AnyLotteryID(synced).length) return synced;
-    // 兜底：store 自带的 info 字典。
-    SEL infoSel = NSSelectorFromString(@"getLotteryInfoDictionary");
-    if (store && [store respondsToSelector:infoSel]) {
-        @try {
-            id info = ((id (*)(id, SEL))objc_msgSend)(store, infoSel);
-            id candidate = DY778LotteryCandidateFromValue(info);
-            if (candidate) return candidate;
-        } @catch (__unused NSException *exception) {}
-    }
-    return lottery;
-}
 static NSString *DY778LuckyConditionCaption(NSString *text) {
     text = [text stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
     if ([text hasPrefix:@"参与条件"]) text = [[text substringFromIndex:4] stringByTrimmingCharactersInSet:[NSCharacterSet characterSetWithCharactersInString:@"：: \n"]];
@@ -264,8 +198,8 @@ static double DY778LiveServerSeconds(id lottery) {
     return DY778LuckyServerRemaining([DY778Read(lottery, @"drawTime") doubleValue], [DY778Read(lottery, @"currentTime") doubleValue]);
 }
 static void DY778CaptureNativeClock(id floating, double raw) {
-    id store = DY778Read(floating, @"store"); id lottery = DY778StoreLottery(store);
-    NSString *identifier = DY778AnyLotteryID(lottery); if (!identifier.length) return;
+    id store = DY778Read(floating, @"store"); id lottery = DY778Read(store, @"currentLottery");
+    NSString *identifier = DY778LotteryID(lottery); if (!identifier.length) return;
     double display = DY778LiveFloatingSeconds(floating);
     double reference = display >= 0 ? display : DY778LiveServerSeconds(lottery);
     BOOL hasStoreClock = DY778LiveCanCall(store, @"getCurrentLotteryRemainTime", "qQ", "");
@@ -595,7 +529,6 @@ typedef NS_ENUM(NSUInteger, DY778LuckyPhase) {
 @property(nonatomic, weak) UIWindowScene *requestScene;
 @property(nonatomic) NSUInteger probeIndex;
 @property(nonatomic, copy) NSString *lastProbeStatus;
-@property(nonatomic, copy) NSString *lastJSStatus;
 @property(nonatomic, copy) NSString *activeWebToken;
 @property(nonatomic, strong) NSTimer *timer;
 @property(nonatomic, strong) DY778LuckyCard *card;
@@ -1009,14 +942,6 @@ static UIView *DY778LuckyInfoBlock(UILabel *label, NSString *symbol, UIColor *co
     self.history[key] = entry; [self pruneHistory];
     [DY778Preferences() setObject:self.history forKey:@"lucky.handled"];
 }
-- (BOOL)participationConfirmedForCurrentLottery {
-    if (self.joinActionSent) return YES;
-    NSInteger state = DY778StoreParticipationState(DY778Read(self.fragment, @"store"), self.lotteryID);
-    if (state == 1) return YES;
-    if (state == 0) return NO;
-    NSString *stage = self.history[[self key] ?: @""][@"stage"];
-    return [stage isEqual:@"submitted"] || [stage isEqual:@"joined"];
-}
 - (BOOL)attempted {
     NSString *stage = self.history[[self key] ?: @""][@"stage"];
     return [stage isEqual:@"joined"] || (self.attemptedSession == self.session && [self.attemptedKey isEqual:[self key]]);
@@ -1270,9 +1195,9 @@ static UIView *DY778LuckyInfoBlock(UILabel *label, NSString *symbol, UIColor *co
         ![self.roomID isEqual:DY778FragmentRoomID(self.fragment)] ||
         ![(self.accountID ?: @"") isEqual:(DY778CurrentAccountID() ?: @"")]) return NO;
     if (self.lotteryID.length) {
-        id lottery = DY778StoreLottery(DY778Read(self.fragment, @"store"));
+        id lottery = DY778Read(DY778Read(self.fragment, @"store"), @"currentLottery");
         NSString *lotteryRoom = DY778LiveRoomID(lottery);
-        if (![self.lotteryID isEqual:DY778AnyLotteryID(lottery)] || (lotteryRoom.length && ![self.roomID isEqual:lotteryRoom])) return NO;
+        if (![self.lotteryID isEqual:DY778LotteryID(lottery)] || (lotteryRoom.length && ![self.roomID isEqual:lotteryRoom])) return NO;
     }
     return YES;
 }
@@ -1380,7 +1305,7 @@ static UIView *DY778LuckyInfoBlock(UILabel *label, NSString *symbol, UIColor *co
 - (NSTimeInterval)remainingForLottery:(id)lottery {
     id store = DY778Read(self.fragment, @"store");
     NSDictionary *sample = objc_getAssociatedObject(store, &DY778LuckyClockSampleKey);
-    if ([sample[@"lottery"] isEqual:DY778AnyLotteryID(lottery)] && CACurrentMediaTime() - [sample[@"at"] doubleValue] < 3)
+    if ([sample[@"lottery"] isEqual:DY778LotteryID(lottery)] && CACurrentMediaTime() - [sample[@"at"] doubleValue] < 3)
         return DY778LuckyClockRemaining([sample[@"seconds"] doubleValue], [sample[@"at"] doubleValue], CACurrentMediaTime());
     double display = DY778LiveFloatingSeconds(DY778Read(self.fragment, @"lotteryFloatingView"));
     if (display >= 0) return display;
@@ -1515,22 +1440,22 @@ static UIView *DY778LuckyInfoBlock(UILabel *label, NSString *symbol, UIColor *co
             c.fanEligibilityKnown = !error && matched && [DY778Read(data,@"hasUserCondition") boolValue] &&
                 [member isKindOfClass:NSNumber.class] && [active isKindOfClass:NSNumber.class] && [level isKindOfClass:NSNumber.class];
             c.userCondition = c.fanEligibilityKnown ? @{@"isFansclubMember":member,@"fansclubStatusActive":active,@"fansLevel":level} : nil;
-            [c readConditions:DY778StoreLottery(DY778Read(c.fragment,@"store"))];
+            [c readConditions:DY778Read(DY778Read(c.fragment,@"store"),@"currentLottery")];
             [c emit]; [c considerAutoJoin];
         });
     };
     @try { ((void (*)(id,SEL,id,id,long long,id))objc_msgSend)(api,NSSelectorFromString(selector),lotteryID,room,0,complete); }
     @catch (__unused NSException *exception) { self.eligibilityPending = NO; }
-    [self readConditions:DY778StoreLottery(DY778Read(self.fragment,@"store"))];
+    [self readConditions:DY778Read(DY778Read(self.fragment,@"store"),@"currentLottery")];
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW,8*NSEC_PER_SEC),dispatch_get_main_queue(),^{
         DY778LuckyCoordinator *c = weakSelf;
         if (!c || serial != c.eligibilityGeneration || !c.eligibilityPending) return;
         c.eligibilityPending = NO; c.eligibilityGeneration++; c.eligibilityCheckedAt = CACurrentMediaTime();
-        [c readConditions:DY778StoreLottery(DY778Read(c.fragment,@"store"))]; [c emit]; [c considerAutoJoin];
+        [c readConditions:DY778Read(DY778Read(c.fragment,@"store"),@"currentLottery")]; [c emit]; [c considerAutoJoin];
     });
 }
 - (BOOL)eligibilityAllowsJoin {
-    [self readConditions:DY778StoreLottery(DY778Read(self.fragment,@"store"))];
+    [self readConditions:DY778Read(DY778Read(self.fragment,@"store"),@"currentLottery")];
     if (!self.accountID.length) {
         self.needsManualConditions = YES; self.restriction = @"登录抖音后再参与本场福袋。"; return NO;
     }
@@ -1542,13 +1467,12 @@ static UIView *DY778LuckyInfoBlock(UILabel *label, NSString *symbol, UIColor *co
     if (!fragment || ![self.roomID isEqual:DY778FragmentRoomID(fragment)] ||
         ![(objc_getAssociatedObject(fragment, &DY778LuckyComponentAccountKey) ?: @"__unbound__") isEqual:self.accountID]) return;
     self.fragment = fragment;
-    id lottery = DY778StoreLottery(DY778Read(fragment, @"store"));
-    NSString *identifier = DY778AnyLotteryID(lottery);
+    id lottery = DY778Read(DY778Read(fragment, @"store"), @"currentLottery");
+    NSString *identifier = DY778LotteryID(lottery);
     NSString *lotteryRoom = DY778LiveRoomID(lottery);
     if (!identifier.length || (lotteryRoom.length && ![self.roomID isEqual:lotteryRoom])) return;
     if ([self.lotteryID isEqual:identifier]) { [self readConditions:lottery]; [self participationChanged:fragment]; [self emit]; [self considerAutoJoin]; [self showDiscoveryPrompt]; return; }
     [self cancelPending]; self.lotteryID = identifier;
-    self.joinActionSent = NO; self.lastJSStatus = nil; self.confirmationRefreshes = 0;
     self.phase = DY778LuckyAvailable;
     NSTimeInterval remain = [self remainingForLottery:lottery]; self.deadline = remain > 0 ? CACurrentMediaTime() + remain : 0;
     [self readConditions:lottery];
@@ -1585,15 +1509,13 @@ static UIView *DY778LuckyInfoBlock(UILabel *label, NSString *symbol, UIColor *co
 }
 - (void)lotteryEnded:(id)fragment {
     if (fragment != self.fragment) return;
-    id current = DY778StoreLottery(DY778Read(self.fragment, @"store"));
-    if ([DY778AnyLotteryID(current) isEqual:self.lotteryID] && [self remainingForLottery:current] > 0) return;
     [self cancelPending]; self.phase = DY778LuckyEnded; self.status = @"本场已结束";
     self.detail = @"开奖已结束，结果请查看官方福袋页面。下一场开始后会继续留意。"; self.deadline = 0;
     [self announce:@"ended" message:@"本场福袋已结束 · 请查看官方开奖结果"]; [self emit];
 }
 - (void)participationChanged:(id)fragment {
     if (!DY778Bool(@"lucky.enabled") || fragment != self.fragment || !self.lotteryID.length || self.phase == DY778LuckyEnded) return;
-    if (DY778LiveCallBool(fragment, @"userHasParticipatedCurrentVote") && [self participationConfirmedForCurrentLottery]) {
+    if (DY778LiveCallBool(fragment, @"userHasParticipatedCurrentVote")) {
         BOOL wasJoined = self.phase == DY778LuckyJoined;
         id owned = self.openedPanelByAssistant && !self.quietToken.length ? self.openedPanel : nil;
         [self cancelPending]; self.phase = DY778LuckyJoined; self.status = @"已参与福袋";
@@ -1666,28 +1588,11 @@ static UIView *DY778LuckyInfoBlock(UILabel *label, NSString *symbol, UIColor *co
     UIViewController *parent = self.quietParent;
     UIView *container = self.quietContainer; id fragment = self.quietFragment, panel = self.quietPanel;
     BOOL ownsRequest = self.quietToken.length && [self.quietToken isEqual:objc_getAssociatedObject(fragment,&DY778LuckyQuietRequestKey)];
-    // 静默请求结束时必须清掉 fragment 上的残留 token，否则后续手动点
-    // 官方福袋会被路由当成静默请求吞掉，面板永远打不开。
-    if (ownsRequest) objc_setAssociatedObject(fragment,&DY778LuckyQuietRequestKey,nil,OBJC_ASSOCIATION_COPY_NONATOMIC);
     self.quietPanel = nil;
     self.quietController = nil; self.quietParent = nil; self.quietContainer = nil; self.quietFragment = nil;
     self.quietCreating = NO; self.quietToken = nil;
-    if (ownsRequest) {
-        // 面板不可见（我们的隐藏面板或残留面板）时复位官方的 showing
-        // 标记，否则 fragment 以为面板还开着，后续手动点福袋无反应。
-        // 用户正看着官方可见面板时不碰。
-        id currentPanel = DY778Read(fragment,@"hybridLotteryPanel");
-        // 静默面板也在窗口层级里（挂在 host.view 最底层、不可见），只看
-        // window 会误判成用户可见面板而不复位，fragment 就一直以为面板
-        // 开着，用户手动点福袋无反应。当前面板是我们自己的静默面板时
-        // 必须复位。
-        id currentController = currentPanel ? (DY778LiveObject(currentPanel,@"viewControllerOfContainer") ?: DY778LiveObject(currentPanel,@"bdxBase")) : nil;
-        BOOL isQuietPanel = currentPanel && (currentPanel == panel || (controller && currentController == controller));
-        BOOL panelVisible = currentPanel && !isQuietPanel && DY778LuckyPanelView(currentPanel).window != nil;
-        if (!panelVisible) {
-            if (!currentPanel || currentPanel == panel) DY778Write(fragment,@"hybridLotteryPanel",nil);
-            DY778Write(fragment,@"lotteryPannelViewShowing",@NO);
-        }
+    if (ownsRequest && (!DY778Read(fragment,@"hybridLotteryPanel") || DY778Read(fragment,@"hybridLotteryPanel") == panel)) {
+        DY778Write(fragment,@"hybridLotteryPanel",nil); DY778Write(fragment,@"lotteryPannelViewShowing",@NO);
     }
     if (parent && controller.parentViewController == parent) {
         [controller beginAppearanceTransition:NO animated:NO];
@@ -1709,13 +1614,6 @@ static UIView *DY778LuckyInfoBlock(UILabel *label, NSString *symbol, UIColor *co
         self.detail = @"本场已交给官方页面处理，助手不再重复提交。"; [self emit];
     }
     objc_setAssociatedObject(fragment,&DY778LuckyQuietRequestKey,nil,OBJC_ASSOCIATION_COPY_NONATOMIC);
-    // 手动打开前清掉残留的「面板已显示」状态：静默面板拆除后官方标记
-    // 可能没复位，面板不在窗口里却标记为显示中会让这次点击无反应。
-    id stuckPanel = DY778Read(fragment,@"hybridLotteryPanel");
-    if (stuckPanel && DY778LuckyPanelView(stuckPanel).window == nil) {
-        DY778Write(fragment,@"hybridLotteryPanel",nil);
-        DY778Write(fragment,@"lotteryPannelViewShowing",@NO);
-    }
 }
 - (void)recordProbe:(NSString *)status {
     if (!status.length || [status isEqual:self.lastProbeStatus]) return;
@@ -1785,7 +1683,7 @@ static UIView *DY778LuckyInfoBlock(UILabel *label, NSString *symbol, UIColor *co
         [self.timer invalidate]; self.timer = nil; [self.card removeFromSuperview]; self.card = nil;
         self.phase = DY778LuckyIdle; self.status = @"福袋助手未开启"; self.detail = @"可在 DY778 设置中开启福袋助手。";
     } else {
-        id lottery = DY778StoreLottery(DY778Read(self.fragment, @"store"));
+        id lottery = DY778Read(DY778Read(self.fragment, @"store"), @"currentLottery");
         [self readConditions:lottery];
         if (self.phase == DY778LuckyScheduled || self.phase == DY778LuckyOpening || self.phase == DY778LuckySubmitted) {
             self.phase = DY778LuckyManual; self.status = @"设置已更新"; self.detail = @"待执行操作已取消，请确认本场状态后继续。";
@@ -1821,7 +1719,7 @@ static UIView *DY778LuckyInfoBlock(UILabel *label, NSString *symbol, UIColor *co
     if (!self.host) { [self discoverVisibleRoom]; if (!self.host) { [self leaveHost:nil]; return; } }
     if (self.host && DY778LiveHostRoomID(self.host).length && ![self.roomID isEqual:DY778LiveHostRoomID(self.host)]) { [self enterHost:self.host]; return; }
     if (self.host && ![self.accountID isEqual:(DY778CurrentAccountID() ?: @"")]) { [self enterHost:self.host]; return; }
-    if (self.fragment && ![self.lotteryID isEqual:DY778AnyLotteryID(DY778StoreLottery(DY778Read(self.fragment, @"store")))])
+    if (self.fragment && ![self.lotteryID isEqual:DY778LotteryID(DY778Read(DY778Read(self.fragment, @"store"), @"currentLottery"))])
         [self lotteryChanged:self.fragment];
     if (![self contextValid]) {
         if (self.phase == DY778LuckyScheduled || self.phase == DY778LuckyOpening || self.phase == DY778LuckySubmitted) {
@@ -1834,7 +1732,7 @@ static UIView *DY778LuckyInfoBlock(UILabel *label, NSString *symbol, UIColor *co
     if (self.deadline > 0 && CACurrentMediaTime() >= self.deadline && self.phase != DY778LuckyEnded) [self lotteryEnded:self.fragment];
     else [self participationChanged:self.fragment];
     if (self.phase == DY778LuckyAvailable) {
-        [self readConditions:DY778StoreLottery(DY778Read(self.fragment,@"store"))]; [self considerAutoJoin];
+        [self readConditions:DY778Read(DY778Read(self.fragment,@"store"),@"currentLottery")]; [self considerAutoJoin];
     }
     [self emit]; [self showDiscoveryPrompt];
 }
@@ -1877,7 +1775,7 @@ static UIView *DY778LuckyInfoBlock(UILabel *label, NSString *symbol, UIColor *co
     if (!DY778Bool(@"lucky.enabled") || self.paused || ![self contextValid] || !self.lotteryID.length) {
         DY778LuckyToast(@"当前福袋已变化，请回到直播间查看。"); return;
     }
-    if (DY778LiveCallBool(self.fragment, @"userHasParticipatedCurrentVote") && [self participationConfirmedForCurrentLottery]) {
+    if (DY778LiveCallBool(self.fragment, @"userHasParticipatedCurrentVote")) {
         [self participationChanged:self.fragment]; [self openOfficial]; return;
     }
     self.explicitPhraseKey = [self key]; self.explicitPhraseSession = self.session;
@@ -2165,7 +2063,6 @@ static UIView *DY778LuckyInfoBlock(UILabel *label, NSString *symbol, UIColor *co
         c.evaluating = NO; c.evaluatingWebView = nil;
         if (![c requestValid] || c.paused || !DY778Bool(@"lucky.enabled")) { [c cancelPending]; return; }
         NSString *status = DY778LiveString(result);
-        c.lastJSStatus = error ? [NSString stringWithFormat:@"error:%ld", (long)error.code] : (status ?: @"(nil)");
         if (error) {
             [c recordProbe:[NSString stringWithFormat:@"网页执行返回错误 %ld，正在重试",(long)error.code]];
         } else if ([@[@"clicked",@"submitted",@"already",@"waiting",@"manual"] containsObject:status]) {
@@ -2377,14 +2274,6 @@ static void DY778CommentStoreRoom(id self, SEL cmd, id room) {
 static IMP DY778OrigLotteryBind, DY778OrigCommentBind, DY778OrigLotteryGet, DY778OrigLotterySetStore;
 static IMP DY778OrigLotterySetRoom, DY778OrigCommentSetRoom;
 static IMP DY778OrigStoreSetLottery, DY778OrigStoreSetReaction, DY778OrigStoreReceive;
-static IMP DY778OrigStoreSyncData, DY778OrigStoreLoadEnter, DY778OrigStoreMessage;
-static IMP DY778OrigClickIconEvent, DY778OrigEnableLottery, DY778OrigPrepareStart;
-// 诊断计数（摇一摇导出）：定位 41.2.0 上福袋模型交付路径。
-static NSUInteger DY778DiagSetLottery, DY778DiagReceiveLottery;
-static NSUInteger DY778DiagSetReaction, DY778DiagLotteryStart, DY778DiagLotteryEnd, DY778DiagItemClick, DY778DiagFloatingClick, DY778DiagOpenPage, DY778DiagAnnieTransition;
-static NSUInteger DY778DiagSyncData, DY778DiagLoadEnter, DY778DiagStoreMessage, DY778DiagClickIconEvent, DY778DiagEnableLottery, DY778DiagPrepareStart;
-static NSString *DY778DiagLastLotteryClass, *DY778DiagLastLotteryID, *DY778DiagLastLotteryRoom, *DY778DiagLastSchema;
-static NSString *DY778DiagLastSyncClass, *DY778DiagLastSyncKeys;
 static IMP DY778OrigFloatingWindow, DY778OrigFloatingTime, DY778OrigWrapperSet, DY778OrigContainerShow, DY778OrigShortcutAppear;
 static void DY778LotterySetRoom(id self, SEL cmd, id room, id context, id track) {
     ((void (*)(id, SEL, id, id, id))DY778OrigLotterySetRoom)(self, cmd, room, context, track);
@@ -2407,59 +2296,15 @@ static void DY778LotterySetStore(id self, SEL cmd, id store) {
     ((void (*)(id, SEL, id))DY778OrigLotterySetStore)(self, cmd, store); DY778QueueLiveObservation(self, NO, NO);
 }
 static void DY778StoreSetLottery(id self, SEL cmd, id lottery) {
-    DY778DiagSetLottery++;
-    if (lottery) { DY778DiagLastLotteryClass = NSStringFromClass([lottery class]); DY778DiagLastLotteryID = [DY778LotteryID(lottery) copy]; DY778DiagLastLotteryRoom = [DY778LiveRoomID(lottery) copy]; }
     ((void (*)(id, SEL, id))DY778OrigStoreSetLottery)(self, cmd, lottery); DY778LiveMain(^{ DY778ObserveLotteryStore(self); });
 }
 static void DY778StoreSetReaction(id self, SEL cmd, id reaction) {
-    DY778DiagSetReaction++;
     ((void (*)(id, SEL, id))DY778OrigStoreSetReaction)(self, cmd, reaction); DY778LiveMain(^{ DY778ObserveLotteryStore(self); });
 }
-// 41.2.0 新入口探针：同步数据可能才是福袋模型的实际来源（0.6.9.47 方法列表）。
-static void DY778StoreSyncData(id self, SEL cmd, id data) {
-    DY778DiagSyncData++;
-    @try {
-        if (data) {
-            DY778DiagLastSyncClass = NSStringFromClass([data class]);
-            if ([data isKindOfClass:NSDictionary.class]) {
-                NSArray *keys = ((NSDictionary *)data).allKeys;
-                NSMutableArray *names = [NSMutableArray array];
-                for (id key in keys) { if (names.count >= 30) break; [names addObject:[NSString stringWithFormat:@"%@", key]]; }
-                DY778DiagLastSyncKeys = [names componentsJoinedByString:@","];
-            } else DY778DiagLastSyncKeys = nil;
-            id candidate = DY778LotteryCandidateFromValue(data);
-            if (candidate) objc_setAssociatedObject(self, &DY778SyncLotteryKey, candidate, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-        }
-    } @catch (__unused NSException *exception) {}
-    ((void (*)(id, SEL, id))DY778OrigStoreSyncData)(self, cmd, data); DY778LiveMain(^{ DY778ObserveLotteryStore(self); });
-}
-static void DY778StoreLoadEnter(id self, SEL cmd) {
-    DY778DiagLoadEnter++;
-    ((void (*)(id, SEL))DY778OrigStoreLoadEnter)(self, cmd); DY778LiveMain(^{ DY778ObserveLotteryStore(self); });
-}
-static void DY778StoreMessage(id self, SEL cmd, id message) {
-    DY778DiagStoreMessage++;
-    ((void (*)(id, SEL, id))DY778OrigStoreMessage)(self, cmd, message); DY778LiveMain(^{ DY778ObserveLotteryStore(self); });
-}
-static void DY778ClickIconEvent(id self, SEL cmd) {
-    DY778DiagClickIconEvent++;
-    ((void (*)(id, SEL))DY778OrigClickIconEvent)(self, cmd);
-}
-static BOOL DY778EnableLottery(id self, SEL cmd) {
-    DY778DiagEnableLottery++;
-    return ((BOOL (*)(id, SEL))DY778OrigEnableLottery)(self, cmd);
-}
-static void DY778PrepareStart(id self, SEL cmd) {
-    DY778DiagPrepareStart++;
-    ((void (*)(id, SEL))DY778OrigPrepareStart)(self, cmd);
-}
 static void DY778StoreReceive(id self, SEL cmd, id lottery) {
-    DY778DiagReceiveLottery++;
-    if (lottery) { DY778DiagLastLotteryClass = NSStringFromClass([lottery class]); DY778DiagLastLotteryID = [DY778LotteryID(lottery) copy]; DY778DiagLastLotteryRoom = [DY778LiveRoomID(lottery) copy]; }
     ((void (*)(id, SEL, id))DY778OrigStoreReceive)(self, cmd, lottery); DY778LiveMain(^{ DY778ObserveLotteryStore(self); });
 }
 static void DY778ShortcutAppear(id self, SEL cmd) {
-    DY778DiagShortcutItem = self;
     ((void (*)(id, SEL))DY778OrigShortcutAppear)(self, cmd);
     DY778LiveMain(^{ [[DY778LuckyCoordinator shared] discoverVisibleRoom]; });
 }
@@ -2499,20 +2344,16 @@ static void DY778LuckyUserAction(id fragment) {
     if (fragment != c.fragment || !c.openingAuthorized) [c userOpenedLottery:fragment];
 }
 static void DY778LotteryOpen(id fragment, SEL cmd) {
-    DY778DiagOpenPage++;
     DY778LuckyUserAction(fragment);
     ((void (*)(id,SEL))DY778OrigLotteryOpen)(fragment,cmd);
 }
 static void DY778LotteryItemClick(id fragment, SEL cmd) {
-    DY778DiagItemClick++;
     DY778LuckyUserAction(fragment); ((void (*)(id,SEL))DY778OrigLotteryItemClick)(fragment,cmd);
 }
 static void DY778LotteryItemDidClick(id fragment, SEL cmd) {
-    DY778DiagItemClick++;
     DY778LuckyUserAction(fragment); ((void (*)(id,SEL))DY778OrigLotteryItemDidClick)(fragment,cmd);
 }
 static void DY778LotteryFloatingClick(id fragment, SEL cmd, id sender) {
-    DY778DiagFloatingClick++;
     DY778LuckyUserAction(fragment); ((void (*)(id,SEL,id))DY778OrigLotteryFloatingClick)(fragment,cmd,sender);
 }
 static void DY778LotteryAuthorization(id fragment, SEL cmd, id params) {
@@ -2530,24 +2371,11 @@ static void DY778LuckyRoute(id fragment, SEL cmd, id argument, IMP original) {
     if (!NSThread.isMainThread) {
         dispatch_async(dispatch_get_main_queue(), ^{
             if ([token isEqual:objc_getAssociatedObject(fragment,&DY778LuckyQuietRequestKey)]) DY778LuckyRoute(fragment,cmd,argument,original);
-            // token 已被清（静默请求结束/用户手动打开）：放行官方打开，
-            // 不能把这次打开调用丢掉。
-            else ((void (*)(id,SEL,id))original)(fragment,cmd,argument);
         }); return;
     }
     DY778LuckyCoordinator *c = [DY778LuckyCoordinator shared];
-    DY778LuckyRouteAction action = DY778LuckyRoutePolicy(YES, fragment == c.fragment && [token isEqual:c.quietToken],
-        [c quietRequestValid], c.quietController != nil);
-    if (action != DY778LuckyRouteQuiet) {
-        // 不是本场进行中的静默请求（token 残留/不匹配/请求已结束）：清掉
-        // 残留 token 并放行官方打开，绝不能把用户的手动点击吞掉。只有
-        // token 仍是本场有效静默请求时才拦截（防面板可见闪烁）。
-        if (!(fragment == c.fragment && [token isEqual:c.quietToken] && [c quietRequestValid])) {
-            objc_setAssociatedObject(fragment,&DY778LuckyQuietRequestKey,nil,OBJC_ASSOCIATION_COPY_NONATOMIC);
-            ((void (*)(id,SEL,id))original)(fragment,cmd,argument);
-        }
-        return;
-    }
+    if (DY778LuckyRoutePolicy(YES, fragment == c.fragment && [token isEqual:c.quietToken],
+        [c quietRequestValid], c.quietController != nil) != DY778LuckyRouteQuiet) return;
     BOOL creating = c.quietCreating; NSString *previous = DY778LuckyRouteToken;
     c.quietCreating = YES; DY778LuckyRouteToken = token;
     @try { ((void (*)(id,SEL,id))original)(fragment,cmd,argument); }
@@ -2567,9 +2395,7 @@ static void DY778LotteryPortrait(id router, SEL cmd, void (^completion)(BOOL)) {
     void (^scoped)(BOOL) = ^(BOOL finished) {
         DY778LiveMain(^{
             DY778LuckyCoordinator *c = [DY778LuckyCoordinator shared];
-            // 静默请求已结束时也要把 completion 交还官方流程，丢掉会让
-            // 官方打开流程卡死、后续手动点福袋无反应。
-            if (DY778LuckyRoutePolicy(YES,[token isEqual:c.quietToken],[c quietRequestValid],c.quietController != nil) != DY778LuckyRouteQuiet) { completion(finished); return; }
+            if (DY778LuckyRoutePolicy(YES,[token isEqual:c.quietToken],[c quietRequestValid],c.quietController != nil) != DY778LuckyRouteQuiet) return;
             BOOL creating = c.quietCreating; NSString *previous = DY778LuckyRouteToken;
             c.quietCreating = YES; DY778LuckyRouteToken = token;
             @try { completion(finished); }
@@ -2579,12 +2405,6 @@ static void DY778LotteryPortrait(id router, SEL cmd, void (^completion)(BOOL)) {
     ((void (*)(id,SEL,id))DY778OrigLotteryPortrait)(router,cmd,scoped);
 }
 static void DY778AnnieTransition(id router, SEL cmd, id schema, id controller, id fromVC, id context, id completion, id __autoreleasing *error) {
-    DY778DiagAnnieTransition++;
-    @try {
-        NSString *text = [NSString stringWithFormat:@"%@:%@", schema ? NSStringFromClass([schema class]) : @"(nil)", schema ?: @""];
-        if (text.length > 120) text = [text substringToIndex:120];
-        DY778DiagLastSchema = [text copy];
-    } @catch (__unused NSException *exception) {}
     if (!NSThread.isMainThread || !DY778LuckyRouteToken.length) {
         ((void (*)(id,SEL,id,id,id,id,id,id __autoreleasing *))DY778OrigAnnieTransition)(router,cmd,schema,controller,fromVC,context,completion,error);
         return;
@@ -2610,12 +2430,7 @@ static void DY778LotteryPanel(id fragment, SEL cmd, id panel) {
     NSString *token = objc_getAssociatedObject(fragment,&DY778LuckyQuietRequestKey);
     if (NSThread.isMainThread && token.length && panel) {
         DY778LuckyCoordinator *c = [DY778LuckyCoordinator shared];
-        if (fragment != c.fragment || ![token isEqual:c.quietToken] || ![c quietRequestValid]) {
-            // 残留 token（静默请求已结束/不匹配）：清掉并放行官方
-            // setHybridLotteryPanel，不能吞掉——吞掉会让官方福袋面板
-            // 永远打不开（手动点福袋无反应）。
-            objc_setAssociatedObject(fragment,&DY778LuckyQuietRequestKey,nil,OBJC_ASSOCIATION_COPY_NONATOMIC);
-        }
+        if (fragment != c.fragment || ![token isEqual:c.quietToken] || ![c quietRequestValid]) return;
     }
     ((void (*)(id,SEL,id))DY778OrigLotteryPanel)(fragment,cmd,panel);
     if (!NSThread.isMainThread || !panel) return;
@@ -2665,12 +2480,10 @@ static void DY778CommentUnmount(id self, SEL cmd) {
     ((void (*)(id, SEL))DY778OrigCommentUnmount)(self, cmd);
 }
 static void DY778LotteryStart(id self, SEL cmd) {
-    DY778DiagLotteryStart++;
     ((void (*)(id, SEL))DY778OrigLotteryStart)(self, cmd);
     DY778QueueLiveObservation(self, NO, NO);
 }
 static void DY778LotteryEnd(id self, SEL cmd, long long result) {
-    DY778DiagLotteryEnd++;
     ((void (*)(id, SEL, long long))DY778OrigLotteryEnd)(self, cmd, result);
     DY778LiveMain(^{ [[DY778LuckyCoordinator shared] lotteryEnded:self]; });
 }
@@ -2699,15 +2512,12 @@ static void DY778AudienceActive(id self, SEL cmd, id room) {
     ((void (*)(id, SEL, id))DY778OrigAudienceActive)(self, cmd, room);
     DY778LiveMain(^{ [[DY778LuckyCoordinator shared] enterHost:self]; });
 }
-static void DY778LiveInstallRet(NSString *className, NSString *selector, const char *result, const char *arguments, IMP replacement, IMP *original) {
+static void DY778LiveInstall(NSString *className, NSString *selector, const char *arguments, IMP replacement, IMP *original) {
     if (*original) return;
     Class cls = NSClassFromString(className); SEL sel = NSSelectorFromString(selector);
-    BOOL valid = DY778LiveSignature(cls, sel, result, arguments);
+    BOOL valid = DY778LiveSignature(cls, sel, "v", arguments);
     BOOL installed = valid && DY778Hook(cls, sel, replacement, original);
     DY778RecordHook([NSString stringWithFormat:@"福袋 / %@.%@", className, selector], installed);
-}
-static void DY778LiveInstall(NSString *className, NSString *selector, const char *arguments, IMP replacement, IMP *original) {
-    DY778LiveInstallRet(className, selector, "v", arguments, replacement, original);
 }
 void DY778InstallLuckyBagHooks(void) {
     DY778LiveMain(^{
@@ -2750,12 +2560,6 @@ void DY778InstallLuckyBagHooks(void) {
         DY778LiveInstall(@"IESLiveLotteryStore", @"setCurrentLottery:", "@", (IMP)DY778StoreSetLottery, &DY778OrigStoreSetLottery);
         DY778LiveInstall(@"IESLiveLotteryStore", @"setReaction:", "@", (IMP)DY778StoreSetReaction, &DY778OrigStoreSetReaction);
         DY778LiveInstall(@"IESLiveLotteryStore", @"p_receiveLotteryModel:", "@", (IMP)DY778StoreReceive, &DY778OrigStoreReceive);
-        DY778LiveInstall(@"IESLiveLotteryStore", @"p_handleLotteryInfoSyncData:", "@", (IMP)DY778StoreSyncData, &DY778OrigStoreSyncData);
-        DY778LiveInstall(@"IESLiveLotteryStore", @"loadEnterRoomLottery", "", (IMP)DY778StoreLoadEnter, &DY778OrigStoreLoadEnter);
-        DY778LiveInstall(@"IESLiveLotteryStore", @"messageReceived:", "@", (IMP)DY778StoreMessage, &DY778OrigStoreMessage);
-        DY778LiveInstall(@"IESLiveLotteryFragment", @"tr_clickLotteryIconEvent", "", (IMP)DY778ClickIconEvent, &DY778OrigClickIconEvent);
-        DY778LiveInstallRet(@"IESLiveLotteryFragment", @"p_enableLottery", "B", "", (IMP)DY778EnableLottery, &DY778OrigEnableLottery);
-        DY778LiveInstall(@"IESLiveLotteryFragment", @"prepareStartLotteryMode", "", (IMP)DY778PrepareStart, &DY778OrigPrepareStart);
         DY778LiveInstall(@"IESLiveShortTouchItem", @"didAppear", "", (IMP)DY778ShortcutAppear, &DY778OrigShortcutAppear);
         DY778LiveInstall(@"IESLiveLotteryFloatingView", @"didMoveToWindow", "", (IMP)DY778FloatingWindow, &DY778OrigFloatingWindow);
         DY778LiveInstall(@"IESLiveLotteryFloatingView", @"updateTime:", "q", (IMP)DY778FloatingTime, &DY778OrigFloatingTime);
@@ -2791,361 +2595,6 @@ NSString *DY778LuckyStatusSummary(void) {
     if (NSThread.isMainThread) value = [DY778LuckyCoordinator shared].status;
     else dispatch_sync(dispatch_get_main_queue(), ^{ value = [DY778LuckyCoordinator shared].status; });
     return value ?: @"等待进入直播间";
-}
-static void DY778LuckyDiagAppendNames(NSMutableString *out, id object, BOOL ivars) {
-    NSMutableArray *names = [NSMutableArray array];
-    for (Class cls = [object class]; cls && cls != NSObject.class && names.count < 150; cls = class_getSuperclass(cls)) {
-        unsigned int count = 0;
-        if (ivars) {
-            Ivar *list = class_copyIvarList(cls, &count);
-            for (unsigned int i = 0; i < count && names.count < 150; i++) {
-                const char *name = ivar_getName(list[i]);
-                if (!name) continue;
-                NSString *entry = [NSString stringWithUTF8String:name];
-                const char *type = ivar_getTypeEncoding(list[i]);
-                if (type && type[0] == '@') {
-                    id value = object_getIvar(object, list[i]);
-                    if (value) entry = [entry stringByAppendingFormat:@"<%@>", NSStringFromClass([value class])];
-                }
-                [names addObject:entry];
-            }
-            free(list);
-        } else {
-            objc_property_t *list = class_copyPropertyList(cls, &count);
-            for (unsigned int i = 0; i < count && names.count < 150; i++) {
-                const char *name = property_getName(list[i]);
-                if (name) [names addObject:[NSString stringWithUTF8String:name]];
-            }
-            free(list);
-        }
-    }
-    [out appendFormat:@"%@: %@\n", ivars ? @"ivars" : @"properties",
-        names.count ? [names componentsJoinedByString:@","] : @"(none)"];
-    if (!ivars) {
-        for (NSString *name in names) {
-            NSString *lower = name.lowercaseString;
-            if (![lower containsString:@"id"] && ![lower containsString:@"lottery"] && ![lower containsString:@"room"]) continue;
-            id value = DY778Read(object, name);
-            if ([value isKindOfClass:NSString.class] || [value isKindOfClass:NSNumber.class]) {
-                NSString *text = [NSString stringWithFormat:@"%@", value];
-                if (text.length > 60) text = [text substringToIndex:60];
-                [out appendFormat:@"  %@ = %@\n", name, text];
-            }
-        }
-    }
-}
-// 诊断 v3：转储配置字典的键与值类型（只记结构，不记完整内容）。
-static void DY778LuckyDiagAppendDict(NSMutableString *out, NSString *name, id value) {
-    if (!value) { [out appendFormat:@"%@=(nil)\n", name]; return; }
-    if (![value isKindOfClass:NSDictionary.class]) {
-        [out appendFormat:@"%@=%@ (not dict)\n", name, NSStringFromClass([value class])]; return;
-    }
-    NSDictionary *dict = value;
-    [out appendFormat:@"%@=%@ count=%lu\n", name, NSStringFromClass([value class]), (unsigned long)dict.count];
-    NSUInteger shown = 0;
-    for (id key in dict) {
-        if (shown++ >= 40) { [out appendString:@"  ...\n"]; break; }
-        id item = dict[key];
-        NSString *keyText = [NSString stringWithFormat:@"%@", key];
-        if (keyText.length > 60) keyText = [keyText substringToIndex:60];
-        if ([item isKindOfClass:NSDictionary.class]) {
-            NSMutableArray *sub = [NSMutableArray array];
-            for (id subKey in (NSDictionary *)item) {
-                if (sub.count >= 20) break;
-                [sub addObject:[NSString stringWithFormat:@"%@", subKey]];
-            }
-            [out appendFormat:@"  %@ -> %@{%@}\n", keyText, NSStringFromClass([item class]), [sub componentsJoinedByString:@","]];
-        } else if ([item isKindOfClass:NSString.class] || [item isKindOfClass:NSNumber.class]) {
-            NSString *text = [NSString stringWithFormat:@"%@", item];
-            if (text.length > 60) text = [text substringToIndex:60];
-            [out appendFormat:@"  %@ = %@\n", keyText, text];
-        } else {
-            [out appendFormat:@"  %@ -> %@\n", keyText, item ? NSStringFromClass([item class]) : @"(nil)"];
-        }
-    }
-}
-// 诊断 v3：列出类上与 lottery/config/receive/model 相关的方法名，
-// 用来确认 41.2.0 上福袋数据到底走哪个入口。
-static void DY778LuckyDiagAppendMethods(NSMutableString *out, Class cls) {
-    if (!cls) { [out appendString:@"methods=(no class)\n"]; return; }
-    NSMutableSet *seen = [NSMutableSet set];
-    NSMutableArray *names = [NSMutableArray array];
-    NSArray *words = @[@"lottery", @"config", @"receive", @"model"];
-    for (Class c = cls; c && c != NSObject.class && names.count < 120; c = class_getSuperclass(c)) {
-        unsigned int count = 0;
-        Method *list = class_copyMethodList(c, &count);
-        for (unsigned int i = 0; i < count && names.count < 120; i++) {
-            NSString *name = NSStringFromSelector(method_getName(list[i]));
-            if ([seen containsObject:name]) continue;
-            NSString *lower = name.lowercaseString;
-            BOOL hit = NO;
-            for (NSString *word in words) if ([lower containsString:word]) { hit = YES; break; }
-            if (!hit) continue;
-            [seen addObject:name]; [names addObject:name];
-        }
-        free(list);
-    }
-    [out appendFormat:@"methods(%@): %@\n", NSStringFromClass(cls),
-        names.count ? [names componentsJoinedByString:@","] : @"(none)"];
-}
-static void DY778DumpView(UIView *view, NSInteger depth, NSMutableString *out, NSInteger *budget) {
-    if (!view || *budget <= 0 || depth > 14) return;
-    (*budget)--;
-    CGRect frame = view.frame;
-    if (!CGRectIsEmpty(frame)) {
-        NSMutableString *indent = [NSMutableString string];
-        for (NSInteger i = 0; i < depth; i++) [indent appendString:@"  "];
-        [out appendFormat:@"%@%@ (%.0f,%.0f %.0fx%.0f)%@%@\n", indent, NSStringFromClass([view class]),
-            frame.origin.x, frame.origin.y, frame.size.width, frame.size.height,
-            view.hidden ? @" hidden" : @"", view.alpha < 0.99 ? [NSString stringWithFormat:@" a=%.2f", view.alpha] : @""];
-    }
-    for (UIView *sub in view.subviews) DY778DumpView(sub, depth + 1, out, budget);
-}
-static id DY778SafeKVC(id object, NSString *key) {
-    if (!object) return nil;
-    @try { return [object valueForKey:key]; } @catch (__unused NSException *exception) { return nil; }
-}
-static void DY778DumpLynxUI(id ui, NSInteger depth, NSMutableString *out, NSInteger *budget) {
-    if (!ui || *budget <= 0 || depth > 24) return;
-    (*budget)--;
-    NSMutableString *indent = [NSMutableString string];
-    for (NSInteger i = 0; i < depth; i++) [indent appendString:@"  "];
-    NSString *name = nil;
-    for (NSString *key in @[@"name", @"tagName", @"tag"]) {
-        id value = DY778SafeKVC(ui, key);
-        if ([value isKindOfClass:NSString.class] && [(NSString *)value length]) { name = value; break; }
-    }
-    NSString *text = nil;
-    for (NSString *key in @[@"text", @"content", @"value"]) {
-        id value = DY778SafeKVC(ui, key);
-        if ([value isKindOfClass:NSString.class] && [(NSString *)value length]) { text = value; break; }
-        if ([value isKindOfClass:NSAttributedString.class] && [(NSAttributedString *)value length]) { text = [(NSAttributedString *)value string]; break; }
-    }
-    NSString *frameText = @"";
-    id frameValue = DY778SafeKVC(ui, @"frame");
-    if ([frameValue isKindOfClass:NSValue.class]) {
-        CGRect rect = [(NSValue *)frameValue CGRectValue];
-        if (!CGRectIsEmpty(rect)) frameText = [NSString stringWithFormat:@" (%.0f,%.0f %.0fx%.0f)", rect.origin.x, rect.origin.y, rect.size.width, rect.size.height];
-    }
-    [out appendFormat:@"%@%@%@%@%@\n", indent, NSStringFromClass([ui class]),
-        name ? [NSString stringWithFormat:@" name=%@", name] : @"", frameText,
-        text ? [NSString stringWithFormat:@" text=%@", text] : @""];
-    id children = DY778SafeKVC(ui, @"children");
-    if ([children isKindOfClass:NSArray.class]) {
-        for (id child in (NSArray *)children) DY778DumpLynxUI(child, depth + 1, out, budget);
-    }
-}
-static void DY778CollectLynxViews(UIView *view, NSMutableArray<UIView *> *found) {
-    if (!view) return;
-    NSString *className = NSStringFromClass([view class]);
-    if ([className isEqualToString:@"LynxView"] || [className isEqualToString:@"BDXLynxView"]) {
-        [found addObject:view];
-    }
-    for (UIView *sub in view.subviews) DY778CollectLynxViews(sub, found);
-}
-static NSString *DY778PropertyNames(id object) {
-    if (!object) return @"(nil)";
-    NSMutableArray<NSString *> *names = [NSMutableArray array];
-    unsigned int count = 0;
-    objc_property_t *properties = class_copyPropertyList([object class], &count);
-    for (unsigned int i = 0; i < count; i++) [names addObject:@(property_getName(properties[i]))];
-    if (properties) free(properties);
-    return [names componentsJoinedByString:@","];
-}
-static NSString *DY778ViewTreeText(void) {
-    NSMutableString *out = [NSMutableString stringWithString:@"=== view tree ===\n"];
-    NSInteger budget = 900;
-    NSMutableArray<UIView *> *lynxViews = [NSMutableArray array];
-    for (UIScene *scene in UIApplication.sharedApplication.connectedScenes) {
-        if (![scene isKindOfClass:UIWindowScene.class]) continue;
-        for (UIWindow *window in ((UIWindowScene *)scene).windows) {
-            if (window.hidden) continue;
-            DY778DumpView(window, 0, out, &budget);
-            DY778CollectLynxViews(window, lynxViews);
-            if (budget <= 0) { [out appendString:@"...(truncated)\n"]; break; }
-        }
-        if (budget <= 0) break;
-    }
-    [out appendString:@"=== lynx ui tree ===\n"];
-    NSInteger lynxBudget = 1500;
-    for (UIView *lynxView in lynxViews) {
-        id owner = DY778SafeKVC(lynxView, @"uiOwner");
-        id root = DY778SafeKVC(owner, @"rootUI");
-        if (!root) root = DY778SafeKVC(lynxView, @"rootUI");
-        if (!root) {
-            for (NSString *key in @[@"lynxView", @"innerLynxView", @"contentView"]) {
-                id inner = DY778SafeKVC(lynxView, key);
-                id innerOwner = DY778SafeKVC(inner, @"uiOwner");
-                root = DY778SafeKVC(innerOwner, @"rootUI");
-                if (root) { owner = innerOwner; break; }
-            }
-        }
-        [out appendFormat:@"-- %@ owner=%@ root=%@ --\n", NSStringFromClass([lynxView class]),
-            owner ? NSStringFromClass([owner class]) : @"(nil)", root ? NSStringFromClass([root class]) : @"(nil)"];
-        if (root) {
-            DY778DumpLynxUI(root, 0, out, &lynxBudget);
-        } else {
-            [out appendFormat:@"properties(%@): %@\n", NSStringFromClass([lynxView class]), DY778PropertyNames(lynxView)];
-        }
-        if (lynxBudget <= 0) { [out appendString:@"...(lynx truncated)\n"]; break; }
-    }
-    return out;
-}
-NSString *DY778LuckyDiagnosticsText(void) {
-    __block NSString *result;
-    void (^build)(void) = ^{
-        DY778LuckyCoordinator *c = [DY778LuckyCoordinator shared];
-        NSMutableString *out = [NSMutableString stringWithString:@"=== DY778 lucky diagnostics ===\n"];
-        [out appendFormat:@"enabled=%d mode=%@ phase=%lu status=%@\n",
-            DY778Bool(@"lucky.enabled"), DY778String(@"lucky.mode") ?: @"(nil)",
-            (unsigned long)c.phase, c.status ?: @"(nil)"];
-        [out appendFormat:@"probe=%@ js=%@ joinSent=%d phraseLen=%lu phraseSubmitted=%d webCandidates=%lu activeWeb=%d\n",
-            c.lastProbeStatus ?: @"(nil)", c.lastJSStatus ?: @"(nil)", c.joinActionSent,
-            (unsigned long)c.phrase.length, [c.history[[c key] ?: @""][@"phrase"] boolValue],
-            (unsigned long)c.webCandidates.count, c.activeWebView != nil];
-        [out appendFormat:@"lotteryID=%@ roomID=%@ accountID(len)=%lu\n",
-            c.lotteryID ?: @"(nil)", c.roomID ?: @"(nil)", (unsigned long)c.accountID.length];
-        id fragment = c.fragment;
-        [out appendFormat:@"fragment=%@ fragmentRoomID=%@\n",
-            fragment ? NSStringFromClass([fragment class]) : @"(nil)",
-            DY778FragmentRoomID(fragment) ?: @"(nil)"];
-        id store = DY778Read(fragment, @"store");
-        id lottery = DY778Read(store, @"currentLottery");
-        [out appendFormat:@"store=%@ lottery=%@\n",
-            store ? NSStringFromClass([store class]) : @"(nil)",
-            lottery ? NSStringFromClass([lottery class]) : @"(nil)"];
-        [out appendFormat:@"lotteryID(read)=%@ lotteryRoomID(read)=%@\n",
-            DY778LotteryID(lottery) ?: @"(nil)", DY778LiveRoomID(lottery) ?: @"(nil)"];
-        id storeLottery = DY778StoreLottery(store);
-        [out appendFormat:@"storeLottery=%@ id(any)=%@ room=%@\n",
-            storeLottery ? NSStringFromClass([storeLottery class]) : @"(nil)",
-            DY778AnyLotteryID(storeLottery) ?: @"(nil)", DY778LiveRoomID(storeLottery) ?: @"(nil)"];
-        [out appendFormat:@"quietToken=%@ quietController=%@ fragmentToken=%@\n",
-            c.quietToken.length ? @"present" : @"absent",
-            c.quietController ? @"present" : @"absent",
-            objc_getAssociatedObject(fragment, &DY778LuckyQuietRequestKey) ? @"present" : @"absent"];
-        [out appendFormat:@"hybridLotteryPanel=%@ panelShowing=%@ host=%@ hostWindow=%@\n",
-            DY778Read(fragment, @"hybridLotteryPanel") ? @"present" : @"absent",
-            DY778Read(fragment, @"lotteryPannelViewShowing") ?: @"(nil)",
-            c.host ? @"present" : @"absent",
-            c.host.view.window ? @"present" : @"absent"];
-        [out appendFormat:@"setCurrentLottery=%lu p_receiveLotteryModel=%lu lastLotteryClass=%@ lastLotteryID=%@ lastLotteryRoom=%@\n",
-            (unsigned long)DY778DiagSetLottery, (unsigned long)DY778DiagReceiveLottery,
-            DY778DiagLastLotteryClass ?: @"(none)", DY778DiagLastLotteryID ?: @"(nil)",
-            DY778DiagLastLotteryRoom ?: @"(nil)"];
-        [out appendFormat:@"setReaction=%lu lotteryStart=%lu lotteryEnd=%lu itemClick=%lu floatingClick=%lu openPage=%lu annieTransition=%lu lastSchema=%@\n",
-            (unsigned long)DY778DiagSetReaction, (unsigned long)DY778DiagLotteryStart,
-            (unsigned long)DY778DiagLotteryEnd, (unsigned long)DY778DiagItemClick,
-            (unsigned long)DY778DiagFloatingClick, (unsigned long)DY778DiagOpenPage,
-            (unsigned long)DY778DiagAnnieTransition, DY778DiagLastSchema ?: @"(none)"];
-        [out appendFormat:@"syncData=%lu loadEnter=%lu storeMessage=%lu clickIconEvent=%lu enableLottery=%lu prepareStart=%lu lastSyncClass=%@ lastSyncKeys=%@\n",
-            (unsigned long)DY778DiagSyncData, (unsigned long)DY778DiagLoadEnter,
-            (unsigned long)DY778DiagStoreMessage, (unsigned long)DY778DiagClickIconEvent,
-            (unsigned long)DY778DiagEnableLottery, (unsigned long)DY778DiagPrepareStart,
-            DY778DiagLastSyncClass ?: @"(none)", DY778DiagLastSyncKeys ?: @"(none)"];
-        [out appendFormat:@"hybridScheme=%lu lastHybridScheme=%@\nlastLotteryScheme=%@\n",
-            (unsigned long)DY778HybridSchemeCount(),
-            DY778LastHybridScheme() ?: @"(none)", DY778LastLotteryScheme() ?: @"(none)"];
-        [out appendFormat:@"bdxCreate=%lu lastBDXURL=%@\nlastLotteryBDXURL=%@\nannieSchema=%lu lastAnnieSchema=%@\nlastLotteryAnnieSchema=%@\n",
-            (unsigned long)DY778BDXCreateCount(), DY778LastBDXURL() ?: @"(none)",
-            DY778LastLotteryBDXURL() ?: @"(none)",
-            (unsigned long)DY778AnnieSchemaCount(), DY778LastAnnieSchema() ?: @"(none)",
-            DY778LastLotteryAnnieSchema() ?: @"(none)"];
-        id probed = nil;
-        SEL getSel = NSSelectorFromString(@"getCurrentLottery");
-        if (fragment && [fragment respondsToSelector:getSel])
-            probed = ((id (*)(id, SEL))objc_msgSend)(fragment, getSel);
-        [out appendFormat:@"fragment.getCurrentLottery=%@ id=%@ room=%@\n",
-            probed ? NSStringFromClass([probed class]) : @"(nil)",
-            DY778LotteryID(probed) ?: @"(nil)", DY778LiveRoomID(probed) ?: @"(nil)"];
-        if (store) {
-            [out appendString:@"-- store --\n"];
-            DY778LuckyDiagAppendNames(out, store, NO);
-            DY778LuckyDiagAppendNames(out, store, YES);
-            DY778LuckyDiagAppendDict(out, @"lotteryConfigsNew", DY778Read(store, @"lotteryConfigsNew"));
-            DY778LuckyDiagAppendDict(out, @"lotteryConfig", DY778Read(store, @"lotteryConfig"));
-            DY778LuckyDiagAppendDict(out, @"currentConfig", DY778Read(store, @"currentConfig"));
-            DY778LuckyDiagAppendMethods(out, [store class]);
-            id configs = DY778Read(store, @"lotteryConfigsNew");
-            id firstConfig = [configs isKindOfClass:NSDictionary.class] ? ((NSDictionary *)configs).allValues.firstObject : nil;
-            if (firstConfig) {
-                [out appendFormat:@"-- config %@ --\n", NSStringFromClass([firstConfig class])];
-                DY778LuckyDiagAppendNames(out, firstConfig, NO);
-                DY778LuckyDiagAppendNames(out, firstConfig, YES);
-            }
-            @try {
-                SEL typeSel = NSSelectorFromString(@"currentLotteryType");
-                if ([store respondsToSelector:typeSel]) {
-                    long long type = ((long long (*)(id, SEL))objc_msgSend)(store, typeSel);
-                    [out appendFormat:@"currentLotteryType=%lld\n", type];
-                }
-                SEL infoSel = NSSelectorFromString(@"getLotteryInfoDictionary");
-                if ([store respondsToSelector:infoSel]) {
-                    id info = ((id (*)(id, SEL))objc_msgSend)(store, infoSel);
-                    if ([info isKindOfClass:NSDictionary.class]) {
-                        NSMutableArray *names = [NSMutableArray array];
-                        for (id key in ((NSDictionary *)info).allKeys) { if (names.count >= 30) break; [names addObject:[NSString stringWithFormat:@"%@", key]]; }
-                        [out appendFormat:@"lotteryInfoDictionary keys: %@\n", [names componentsJoinedByString:@","]];
-                    } else [out appendFormat:@"lotteryInfoDictionary=%@\n", info ? NSStringFromClass([info class]) : @"(nil)"];
-                }
-            } @catch (__unused NSException *exception) {}
-            @try {
-                unsigned int classCount = 0;
-                Class *classes = objc_copyClassList(&classCount);
-                NSMutableArray *lotteryClasses = [NSMutableArray array];
-                for (unsigned int i = 0; i < classCount && lotteryClasses.count < 40; i++) {
-                    NSString *name = NSStringFromClass(classes[i]);
-                    if ([name containsString:@"Lottery"]) [lotteryClasses addObject:name];
-                }
-                free(classes);
-                [out appendFormat:@"lotteryClasses: %@\n",
-                    lotteryClasses.count ? [lotteryClasses componentsJoinedByString:@","] : @"(none)"];
-            } @catch (__unused NSException *exception) {}
-            @try {
-                id config = DY778Read(store, @"lotteryConfig");
-                if ([config isKindOfClass:NSDictionary.class]) {
-                    for (NSString *key in @[@"live_lottery_audience_home", @"live_life_lottery_audience_candidate_page",
-                                            @"live_lottery_audience_result", @"live_life_lottery_audience_result"]) {
-                        id value = ((NSDictionary *)config)[key];
-                        if (value) [out appendFormat:@"schema.%@=%@\n", key, value];
-                    }
-                }
-            } @catch (__unused NSException *exception) {}
-        }
-        @try {
-            if (DY778DiagShortcutItem) {
-                [out appendFormat:@"-- shortcutItem %@ --\n", NSStringFromClass([DY778DiagShortcutItem class])];
-                DY778LuckyDiagAppendNames(out, DY778DiagShortcutItem, NO);
-                DY778LuckyDiagAppendNames(out, DY778DiagShortcutItem, YES);
-            } else [out appendString:@"-- shortcutItem (none) --\n"];
-        } @catch (__unused NSException *exception) {}
-        @try {
-            Class fragmentClass = NSClassFromString(@"IESLiveLotteryFragment");
-            if (fragmentClass) {
-                for (NSString *selName in @[@"p_enableLottery", @"openLotteryPage", @"lotteryItemClick",
-                                            @"p_createLotteryFloatingViewIfNeed", @"getCurrentLottery", @"prepareStartLotteryMode"]) {
-                    Method method = class_getInstanceMethod(fragmentClass, NSSelectorFromString(selName));
-                    [out appendFormat:@"enc(IESLiveLotteryFragment.%@)=%s\n", selName, method ? method_getTypeEncoding(method) : "(none)"];
-                }
-            }
-        } @catch (__unused NSException *exception) {}
-        if (fragment) DY778LuckyDiagAppendMethods(out, [fragment class]);
-        if (lottery) {
-            [out appendString:@"-- lottery --\n"];
-            DY778LuckyDiagAppendNames(out, lottery, NO);
-            DY778LuckyDiagAppendNames(out, lottery, YES);
-        }
-        if (probed && probed != lottery) {
-            [out appendString:@"-- probed lottery --\n"];
-            DY778LuckyDiagAppendNames(out, probed, NO);
-            DY778LuckyDiagAppendNames(out, probed, YES);
-        }
-        [out appendString:DY778ViewTreeText()];
-        result = out;
-    };
-    if (NSThread.isMainThread) build();
-    else dispatch_sync(dispatch_get_main_queue(), build);
-    return result ?: @"=== DY778 lucky diagnostics ===\n(unavailable)\n";
 }
 void DY778PresentLuckyPanel(UIViewController *source) {
     DY778LiveMain(^{ DY778LuckyCoordinator *c = [DY778LuckyCoordinator shared]; [c discoverVisibleRoom];

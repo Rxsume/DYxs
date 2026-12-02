@@ -72,36 +72,9 @@
 @property(nonatomic, weak) UIView *transparentBottomBar;
 @property(nonatomic, assign) BOOL applyingBottomBackground;
 @property(nonatomic, assign) BOOL updatingBottomBar;
-@property(nonatomic, copy) NSString *bottomBarSignature;
-@property(nonatomic, assign) NSTimeInterval bottomBarAppliedAt;
-@property(nonatomic, assign) NSUInteger imageSearchSubviewCount;
-@property(nonatomic, assign) BOOL imageSearchDone;
-@property(nonatomic, assign) NSTimeInterval lastGeometryWriteAt;
-@property(nonatomic, assign) CGRect lastWrittenFrame;
-@property(nonatomic, assign) CGAffineTransform lastWrittenTransform;
-// 0.6.9.64 全屏性能：图片目标变换缓存。owner/cell 弱引用复用（校验仍在
-// 同一窗口且 view 仍在 cell 内），最终变换按签名命中直接返回，跳过
-// 响应链/层级遍历与几何重算。
-@property(nonatomic, weak) UIViewController *cachedImageOwner;
-@property(nonatomic, weak) UIView *cachedImageCell;
-@property(nonatomic, assign) CGAffineTransform cachedImageTarget;
-@property(nonatomic, copy) NSString *cachedImageSignature;
-@property(nonatomic, assign) BOOL hasCachedImageTarget;
 @end
 @implementation DKXSFullscreenPlayerState
 @end
-
-// 0.6.9.61：布局期几何写入防追赶。抖音的布局若每帧把 frame 重置回原生值、我们又每帧写回目标值，
-// 两边互相触发 layout 形成死循环拖死主线程（watchdog 栈落在 layoutSublayers 内）。
-// 刚写过（100ms 内）且当前值已被改回（与上次写入不一致）时跳过本次写入，等布局自然收敛。
-static BOOL DKGeometryWriteThrottled(DKXSFullscreenPlayerState *state, CGRect current) {
-    return CACurrentMediaTime() - state.lastGeometryWriteAt < 0.1
-        && !CGRectEqualToRect(current, state.lastWrittenFrame);
-}
-static void DKGeometryWriteRecord(DKXSFullscreenPlayerState *state, CGRect written) {
-    state.lastGeometryWriteAt = CACurrentMediaTime();
-    state.lastWrittenFrame = written;
-}
 
 @implementation DKXSFullscreenCoordinator
 + (NSString *)buildIdentifier { return @"fullscreen-creator-native-20261024.2"; }
@@ -220,15 +193,6 @@ static void DKGeometryWriteRecord(DKXSFullscreenPlayerState *state, CGRect writt
 + (void)layoutBottomBar:(UIView *)bar controller:(UIViewController *)controller enabled:(BOOL)enabled {
     DKXSFullscreenPlayerState *state = [self state:bar];
     if (state.updatingBottomBar) return;
-    // 0.6.9.60：本方法挂在 tabBar 的 layoutSubviews 上，逐帧 BFS+写属性会与抖音自身的
-    // 底栏布局互相追赶拖死主线程（watchdog 栈落在 addObjectsFromArray）。尺寸、子视图数、
-    // enabled 都没变时直接跳过；2 秒后允许重跑一次兜底抖音静默重置背景的情况。
-    NSString *signature = [NSString stringWithFormat:@"%@/%lu/%d", NSStringFromCGSize(bar.bounds.size),
-                           (unsigned long)bar.subviews.count, enabled];
-    NSTimeInterval now = CACurrentMediaTime();
-    if ([signature isEqualToString:state.bottomBarSignature] && now - state.bottomBarAppliedAt < 2.0) return;
-    state.bottomBarSignature = signature;
-    state.bottomBarAppliedAt = now;
     state.updatingBottomBar = YES;
     @try {
         enabled = enabled && !CGRectIsEmpty(bar.bounds);
@@ -478,10 +442,8 @@ static void DKGeometryWriteRecord(DKXSFullscreenPlayerState *state, CGRect writt
         state.closedInteractionSize = CGSizeZero;
     }
     state.lastAppliedFrame = target;
-    if ((fabs(current.size.height - target.size.height) > 0.25 || fabs(current.origin.y - target.origin.y) > 0.25)
-        && !DKGeometryWriteThrottled(state, current)) {
+    if (fabs(current.size.height - target.size.height) > 0.25 || fabs(current.origin.y - target.origin.y) > 0.25) {
         view.frame = target;
-        DKGeometryWriteRecord(state, target);
     }
     NSString *signature = [NSString stringWithFormat:@"%@/%d/%d", NSStringFromCGRect(target),
                            DKXSGetBool(@"DKXSEnableFullScreen"), DKXSGetBool(@"DKXSEnableCommentBlur")];
@@ -784,12 +746,10 @@ static void DKGeometryWriteRecord(DKXSFullscreenPlayerState *state, CGRect writt
     CGRect target = [self targetForPlayer:player native:state.nativeFrame state:state];
     state.adjusted = !CGRectEqualToRect(target, state.nativeFrame);
     CGRect current = player.frame;
-    if (fabs(current.origin.x - target.origin.x) + fabs(current.origin.y - target.origin.y) + fabs(current.size.width - target.size.width) + fabs(current.size.height - target.size.height) > 0.25
-        && !DKGeometryWriteThrottled(state, current)) {
+    if (fabs(current.origin.x - target.origin.x) + fabs(current.origin.y - target.origin.y) + fabs(current.size.width - target.size.width) + fabs(current.size.height - target.size.height) > 0.25) {
         state.applying = YES;
         player.frame = target;
         state.applying = NO;
-        DKGeometryWriteRecord(state, target);
     }
 }
 + (UIView *)renderView:(UIView *)player {
@@ -834,11 +794,10 @@ static void DKGeometryWriteRecord(DKXSFullscreenPlayerState *state, CGRect writt
         state.normalWindow = view.window;
         state.fullscreenHostFrame = target;
         // 承载区全程全高；评论避让只改内部播放器，不补背景或等待消失回调。
-        if (!CGRectEqualToRect(current, target) && !DKGeometryWriteThrottled(state, current)) {
+        if (!CGRectEqualToRect(current, target)) {
             state.applying = YES;
             host.frame = target;
             state.applying = NO;
-            DKGeometryWriteRecord(state, target);
         }
     }
 }
@@ -860,11 +819,7 @@ static void DKGeometryWriteRecord(DKXSFullscreenPlayerState *state, CGRect writt
 }
 + (CGRect)contentRectForImageView:(UIView *)view state:(DKXSFullscreenPlayerState *)state {
     UIImageView *image = state.imageContent;
-    // 0.6.9.60：找不到图片时负缓存——子视图数没变就不再重复 BFS（本方法在布局期被反复调用）。
-    if ((!image || ![image isDescendantOfView:view])
-        && !(state.imageSearchDone && state.imageSearchSubviewCount == view.subviews.count)) {
-        state.imageSearchDone = YES;
-        state.imageSearchSubviewCount = view.subviews.count;
+    if (!image || ![image isDescendantOfView:view]) {
         NSMutableArray<UIView *> *queue = [view.subviews mutableCopy];
         for (NSUInteger i = 0; i < queue.count && i < 64; i++) {
             UIView *candidate = queue[i];
@@ -887,47 +842,21 @@ static void DKGeometryWriteRecord(DKXSFullscreenPlayerState *state, CGRect writt
     if (!DKXSGetBool(@"DKXSEnableFullScreen") || DKXSGetBool(@"DKXSEnableCommentBlur") || !view.window || !view.superview) {
         return state.imageAdjusted && state.hasClosedImageTransform ? state.closedImageTransform : native;
     }
+    UIViewController *owner = [DKXSUtils firstAvailableViewControllerFromView:view];
+    if (![self usesFullscreenLayoutForController:owner]) return native;
     UIWindow *window = view.window;
-    // 0.6.9.64：owner/cell 缓存——校验通过（同窗口、view 仍在 cell 内）
-    // 时跳过响应链与层级遍历；失效才重算。
-    UIViewController *owner = state.cachedImageOwner;
-    UIView *cell = state.cachedImageCell;
-    if (!owner || !cell || cell.window != window || ![view isDescendantOfView:cell]) {
-        owner = [DKXSUtils firstAvailableViewControllerFromView:view];
-        if (![self usesFullscreenLayoutForController:owner]) {
-            state.cachedImageOwner = nil;
-            state.cachedImageCell = nil;
-            return native;
-        }
-        cell = [self cellForPlayer:view owner:owner];
-        state.cachedImageOwner = owner;
-        state.cachedImageCell = cell;
-    } else if (![self usesFullscreenLayoutForController:owner]) {
-        return native;
-    }
+    UIView *cell = [self cellForPlayer:view owner:owner];
     if (!cell || cell.window != window) return native;
     CGRect viewport = CGRectIntersection([cell convertRect:cell.bounds toView:window], window.bounds);
     CGRect panel = [self panelInWindow:window viewport:viewport];
     if (CGRectIsNull(panel)) {
         return ![self hasCommentInWindow:window] && state.imageAdjusted && state.hasClosedImageTransform ? state.closedImageTransform : native;
     }
-    // 变换签名缓存：几何输入未变时直接返回上次结果。
-    NSString *signature = [NSString stringWithFormat:@"%@|%@|%@|%@|%@|%d",
-        NSStringFromCGRect(window.bounds), NSStringFromCGRect(view.bounds),
-        NSStringFromCGPoint(view.center), NSStringFromCGRect(viewport),
-        NSStringFromCGRect(panel), [self hasCommentInWindow:window]];
-    if (state.hasCachedImageTarget && [state.cachedImageSignature isEqualToString:signature]) {
-        return state.cachedImageTarget;
-    }
     CGFloat top = MAX(CGRectGetMinY(viewport), CGRectGetMinY(window.bounds) + window.safeAreaInsets.top);
     CGRect available = [DKXSFullscreenGeometry unoccludedViewport:viewport top:top panel:panel gap:0];
     if (CGRectIsNull(available) || view.bounds.size.width <= 0 || view.bounds.size.height <= 0) return native;
     CGRect local = [view.superview convertRect:available fromView:window];
-    CGAffineTransform target = [DKXSFullscreenGeometry aspectFitTransformForBounds:view.bounds contentRect:[self contentRectForImageView:view state:state] center:view.center inRect:local];
-    state.cachedImageTarget = target;
-    state.cachedImageSignature = signature;
-    state.hasCachedImageTarget = YES;
-    return target;
+    return [DKXSFullscreenGeometry aspectFitTransformForBounds:view.bounds contentRect:[self contentRectForImageView:view state:state] center:view.center inRect:local];
 }
 + (CGAffineTransform)transformForImageView:(UIView *)view proposed:(CGAffineTransform)transform {
     if (![NSThread isMainThread]) return transform;
@@ -962,14 +891,10 @@ static void DKGeometryWriteRecord(DKXSFullscreenPlayerState *state, CGRect writt
         }
     }
     CGAffineTransform target = [self targetForImageView:view native:state.nativeImageTransform state:state];
-    BOOL transformThrottled = CACurrentMediaTime() - state.lastGeometryWriteAt < 0.1
-        && !CGAffineTransformEqualToTransform(view.transform, state.lastWrittenTransform);
-    if (!CGAffineTransformEqualToTransform(view.transform, target) && !transformThrottled) {
+    if (!CGAffineTransformEqualToTransform(view.transform, target)) {
         state.applying = YES;
         view.transform = target;
         state.applying = NO;
-        state.lastGeometryWriteAt = CACurrentMediaTime();
-        state.lastWrittenTransform = target;
     }
     state.imageAdjusted = !CGAffineTransformEqualToTransform(target, state.nativeImageTransform);
 }

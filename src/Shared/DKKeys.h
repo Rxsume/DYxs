@@ -17,7 +17,6 @@
 
 // 首页、朋友页、好友聊天页、搜索页、其他用户作品页统一由这一个开关控制。
 static NSString *const DKKeyVideoFullscreen = @"DYxsVideoFullscreen";
-static NSString *const DKKeyBlockFeedNowPlaying = @"DYxsBlockFeedNowPlaying";
 
 #pragma mark - 功能组：评论区
 
@@ -79,13 +78,6 @@ static NSString *const DKKeyGlassTabBar      = @"DYxsGlassTabBar";
 static NSString *const DKKeyGlassTabBarClear = @"DYxsGlassTabBarClear";
 // iPad 玻璃底栏位置（单选）：0 默认居中 / 1 左端 / 2 右端；仅 iPad 生效（见 DKGlassPadElements.xm）。
 static NSString *const DKKeyGlassTabBarPadPosition = @"DYxsGlassTabBarPadPosition";
-// 底栏动态收缩（单选）：0 关闭 / 1 左侧 / 2 右侧 / 3 中间；仅 iPhone 生效（见 DKTabBarCollapse.xm）
-static NSString *const DKKeyGlassTabBarCollapse = @"DYxsGlassTabBarCollapse";
-static NSString *const DKKeyGlassTabBarCollapseHideDot = @"DYxsGlassTabBarCollapseHideDot";
-// 右侧互动区（点赞/评论/收藏/分享）随底栏动态收缩一起收起/展开；需开启「动态收缩底栏」（见 DKInteractionCollapse.xm）
-static NSString *const DKKeyInteractionCollapse = @"DYxsInteractionCollapse";
-// 屏蔽 App 更新：开启后版本检查不触发更新弹窗（见 DKUpdateBlock.xm）
-static NSString *const DKKeyBlockAppUpdate = @"DYxsBlockAppUpdate";
 // 悬浮玻璃底栏尺寸（百分比，100 为抖音默认效果）：胶囊等比缩放、胶囊长度、拍摄圆键直径，三者都以底边为锚。
 // 常规范围见 DKAdjustRange.m，开启「扩展所有缩放与位移」后放宽。
 static NSString *const DKKeyGlassTabBarCapsuleHeight = @"DYxsGlassTabBarCapsuleHeight";
@@ -499,17 +491,13 @@ static NSString *const DKKeyAdjustRangeExtended = @"DYxsAdjustRangeExtended";
 
 #pragma mark - 功能组：快捷入口
 
-// 个人主页 DYxs 设置入口总开关（只作用于自己的主页）。
+// 个人主页功能区末尾的 DYxs 设置入口（开关，只作用于自己的主页）。
 static NSString *const DKKeyProfileSettingsEntry     = @"DYxsProfileSettingsEntry";
-// 入口位置（单选，整数）：0「功能区」/ 1「顶部」/ 2「顶部+功能区」。
-static NSString *const DKKeyProfileSettingsEntryPosition = @"DYxsProfileSettingsEntryPosition";
 // 入口文字（单选，整数）：0「DYxs」/ 1「插件设置」。
 static NSString *const DKKeyProfileSettingsEntryName = @"DYxsProfileSettingsEntryName";
 
 #pragma mark - 功能组：调试工具
 
 static NSString *const DKKeyDebugInspectorEnabled = @"DYxsDebugInspectorEnabled";
-// 摇一摇导出当前视图树到剪贴板（调试用，默认关闭）。
-static NSString *const DKKeyShakeExportViewTree = @"DYxsShakeExportViewTree";
 
 #endif /* DKKeys_h */

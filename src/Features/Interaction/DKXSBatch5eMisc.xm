@@ -44,63 +44,20 @@
 - (BOOL)isElementsHidden;
 @end
 
-// 0.6.9.58：boolForKey: 每帧走 CFPrefs 搜索链，布局期被状态栏查询反复调用会拖死主线程
-// （scene-update watchdog）。缓存读值，NSUserDefaults 变更通知时整体失效。
-static NSMutableDictionary<NSString *, NSNumber *> *DKXSMisc5eBoolCache(void) {
-    static NSMutableDictionary<NSString *, NSNumber *> *cache;
-    static dispatch_once_t once;
-    dispatch_once(&once, ^{
-        cache = [NSMutableDictionary dictionary];
-        [[NSNotificationCenter defaultCenter] addObserverForName:NSUserDefaultsDidChangeNotification
-            object:nil queue:nil usingBlock:^(__unused NSNotification *note) {
-                @synchronized (cache) { [cache removeAllObjects]; }
-            }];
-    });
-    return cache;
-}
 static BOOL DKXSMisc5eGetBool(NSString *key) {
-    NSMutableDictionary<NSString *, NSNumber *> *cache = DKXSMisc5eBoolCache();
-    @synchronized (cache) {
-        NSNumber *cached = cache[key];
-        if (cached) return cached.boolValue;
-    }
-    BOOL value = [[NSUserDefaults standardUserDefaults] boolForKey:key];
-    @synchronized (cache) { cache[key] = @(value); }
-    return value;
+    return [[NSUserDefaults standardUserDefaults] boolForKey:key];
 }
 
 // 上游清屏分支的容错版：VC 上若有 hideButton 且其 isElementsHidden 为 YES，
 // 且开了 DKXSHideStatusBarOnClear，也隐藏状态栏；取不到 hideButton 时不生效。
-// 0.6.9.57：抖音 40.1.0 上部分 VC 没有 hideButton，KVC 每帧抛异常（unwind 全缓存扫描），
-// 布局期反复抛导致主线程假死被 watchdog 杀。按类缓存：抛过一次的类不再试。
-static NSMutableSet<NSString *> *DKXSNoHideButtonClasses(void) {
-    static NSMutableSet<NSString *> *classes;
-    static dispatch_once_t once;
-    dispatch_once(&once, ^{ classes = [NSMutableSet set]; });
-    return classes;
-}
-// 0.6.9.59：%orig 本身在 40.1.0 上可能抛 KVC 异常，抛过一次的类不再调用 %orig，避免每帧 unwind。
-static NSMutableSet<NSString *> *DKXSOrigThrowClasses(void) {
-    static NSMutableSet<NSString *> *classes;
-    static dispatch_once_t once;
-    dispatch_once(&once, ^{ classes = [NSMutableSet set]; });
-    return classes;
-}
 static BOOL DKXSStatusBarHiddenByClear(id vc) {
     if (!DKXSMisc5eGetBool(@"DKXSHideStatusBarOnClear")) return NO;
-    NSString *className = NSStringFromClass([vc class]);
-    if ([DKXSNoHideButtonClasses() containsObject:className]) return NO;
     id hideButton = nil;
     @try {
         hideButton = [vc valueForKey:@"hideButton"];
     } @catch (__unused NSException *exception) {
-        [DKXSNoHideButtonClasses() addObject:className];
-        return NO;
     }
-    if (!hideButton || ![hideButton respondsToSelector:@selector(isElementsHidden)]) {
-        [DKXSNoHideButtonClasses() addObject:className];
-        return NO;
-    }
+    if (!hideButton || ![hideButton respondsToSelector:@selector(isElementsHidden)]) return NO;
     @try {
         return [(id<DKXSIsElementsHidden>)hideButton isElementsHidden];
     } @catch (__unused NSException *exception) {
@@ -347,66 +304,42 @@ static void DKXSCollectFollowAuthorInfo(id model, NSString **nicknameOut, NSStri
 %hook AWEFeedRootViewController
 - (BOOL)prefersStatusBarHidden {
     if (DKXSMisc5eGetBool(@"DKXSHideStatusbar") || DKXSStatusBarHiddenByClear(self)) return YES;
-    if ([DKXSOrigThrowClasses() containsObject:NSStringFromClass(object_getClass(self))]) return NO;
-    @try { return %orig; } @catch (__unused NSException *exception) {
-        [DKXSOrigThrowClasses() addObject:NSStringFromClass(object_getClass(self))];
-        return NO;
-    }
+    return %orig;
 }
 %end
 
 %hook IESLiveAudienceViewController
 - (BOOL)prefersStatusBarHidden {
     if (DKXSMisc5eGetBool(@"DKXSHideStatusbar") || DKXSStatusBarHiddenByClear(self)) return YES;
-    if ([DKXSOrigThrowClasses() containsObject:NSStringFromClass(object_getClass(self))]) return NO;
-    @try { return %orig; } @catch (__unused NSException *exception) {
-        [DKXSOrigThrowClasses() addObject:NSStringFromClass(object_getClass(self))];
-        return NO;
-    }
+    return %orig;
 }
 %end
 
 %hook AWEAwemeDetailTableViewController
 - (BOOL)prefersStatusBarHidden {
     if (DKXSMisc5eGetBool(@"DKXSHideStatusbar") || DKXSStatusBarHiddenByClear(self)) return YES;
-    if ([DKXSOrigThrowClasses() containsObject:NSStringFromClass(object_getClass(self))]) return NO;
-    @try { return %orig; } @catch (__unused NSException *exception) {
-        [DKXSOrigThrowClasses() addObject:NSStringFromClass(object_getClass(self))];
-        return NO;
-    }
+    return %orig;
 }
 %end
 
 %hook AWEAwemeHotSpotTableViewController
 - (BOOL)prefersStatusBarHidden {
     if (DKXSMisc5eGetBool(@"DKXSHideStatusbar") || DKXSStatusBarHiddenByClear(self)) return YES;
-    if ([DKXSOrigThrowClasses() containsObject:NSStringFromClass(object_getClass(self))]) return NO;
-    @try { return %orig; } @catch (__unused NSException *exception) {
-        [DKXSOrigThrowClasses() addObject:NSStringFromClass(object_getClass(self))];
-        return NO;
-    }
+    return %orig;
 }
 %end
 
-%hook AWEFullPageFeedContainerViewController
+%hook AWEFullPageFeedNewContainerViewController
 - (BOOL)prefersStatusBarHidden {
     if (DKXSMisc5eGetBool(@"DKXSHideStatusbar") || DKXSStatusBarHiddenByClear(self)) return YES;
-    if ([DKXSOrigThrowClasses() containsObject:NSStringFromClass(object_getClass(self))]) return NO;
-    @try { return %orig; } @catch (__unused NSException *exception) {
-        [DKXSOrigThrowClasses() addObject:NSStringFromClass(object_getClass(self))];
-        return NO;
-    }
+    return %orig;
 }
 %end
 
 %hook AFDPureModePageContainerViewController
 - (BOOL)prefersStatusBarHidden {
     if (DKXSMisc5eGetBool(@"DKXSHideStatusbar") || DKXSStatusBarHiddenByClear(self)) return YES;
-    if ([DKXSOrigThrowClasses() containsObject:NSStringFromClass(object_getClass(self))]) return NO;
-    @try { return %orig; } @catch (__unused NSException *exception) {
-        [DKXSOrigThrowClasses() addObject:NSStringFromClass(object_getClass(self))];
-        return NO;
-    }
+    return %orig;
 }
 %end
 

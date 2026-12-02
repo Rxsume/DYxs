@@ -509,7 +509,7 @@
 }
 %end
 
-%hook AWEProfilePublishGuideCollectionViewCell
+%hook AWEProfilePostEmptyPublishGuideCollectionViewCell
 
 - (void)didMoveToSuperview {
     %orig;
@@ -522,7 +522,7 @@
 
 %end
 
-%hook AWEUserProfileUGCTaskCardStyleListCollectionViewCell
+%hook AWEProfileTaskCardStyleListCollectionViewCell
 - (BOOL)shouldShowPublishGuide {
     if (DKXSGetBool(@"DKXSHidePostView")) {
         return NO;
