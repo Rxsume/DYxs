@@ -24,7 +24,6 @@
 #import "DKTabBarAppearance.h"
 #import "DKTabBarBackdrop.h"
 #import "DKTabBarCollapse.h"
-#import "DKVideoFeedTable.h"
 #import "DKTabBarPageImmersion.h"
 #import "DKTabBarIcons.h"
 #import "DKTabBarRemoval.h"
@@ -98,7 +97,6 @@ static id gProxy = nil;
 static UITabBarController *gBarHost = nil;
 static DKTabBarCollapseSide gHostSide = DKTabBarCollapseSideOff;
 static BOOL gCollapsed = NO;
-static NSTimeInterval gCollapseSetAt = 0;
 // 收缩底板及其在 UITabBar 内的位置，由 DKGlassPlaceCollapsePlatter 算出。
 static __weak UIView *gCollapsePlatter = nil;
 static CGRect gCollapseFrame = {{0.0, 0.0}, {0.0, 0.0}};
@@ -1172,13 +1170,6 @@ static void DKGlassLayoutGlass(AWENormalModeTabBar *douyinBar, NSUInteger refere
     // 拍摄按钮被移除时下面会早退，但胶囊材质照样要生效。
     DKGlassApplyPlatterGlass(platterView, gGlassStyle);
     UIView *collapsePlatter = DKGlassFindCollapsePlatter();
-    // 状态自愈：系统已收缩（圆键可见、胶囊隐藏）但状态位被形变竞态或拆除重建清掉时，按实际显隐补回。
-    if (!gCollapsed && collapsePlatter && !collapsePlatter.hidden
-        && platterView && platterView.hidden) {
-        gCollapsed = YES;
-        DKInteractionCollapseSetCollapsed(YES);
-        DKVideoFeedTableRefreshAll();
-    }
     DKGlassApplyPlatterGlass(collapsePlatter, gGlassStyle);
 
     // 实测量都在 UITabBar 自身坐标里，不受它的缩放影响。
@@ -1414,7 +1405,6 @@ void DKGlassTabBarSetCollapsed(BOOL collapsed) {
 
     // 图片先换好：圆键沿用选中项的图。
     gCollapsed = collapsed;
-    gCollapseSetAt = CACurrentMediaTime();
     DKInteractionCollapseSetCollapsed(collapsed);
     DKGlassApplyItemImages();
     ((void (*)(id, SEL, BOOL))objc_msgSend)(provider, selector, collapsed);
@@ -1424,8 +1414,6 @@ void DKGlassTabBarSetCollapsed(BOOL collapsed) {
 // 点圆键由系统直接展开，胶囊一显示就同步状态，拍摄键与系统形变同时开始。
 void DKGlassTabBarPlatterDidShow(UIView *platter) {
     if (!gCollapsed || platter != gPlatter) return;
-    // 收缩形变期间系统可能短暂显示胶囊，0.8 秒内的显示不算点圆键展开，避免状态位被误清。
-    if (CACurrentMediaTime() - gCollapseSetAt < 0.8) return;
     gCollapsed = NO;
     DKInteractionCollapseSetCollapsed(NO);
     DKGlassApplyItemImages();
@@ -1442,10 +1430,6 @@ CGRect DKGlassTabBarCollapseFrame(void) {
 
 UIView *DKGlassTabBarCollapsedHitView(void) {
     return gCollapsed ? gCollapsePlatter : nil;
-}
-
-BOOL DKGlassTabBarIsCollapsed(void) {
-    return gCollapsed;
 }
 
 #pragma mark - Hook
@@ -1510,6 +1494,25 @@ BOOL DKGlassTabBarIsCollapsed(void) {
 - (void)layoutSubviews {
     %orig;
     DKGlassScheduleMirror();
+    // 第 3 批合并段 3a-M2（底栏红点隐藏）：原片段为独立 %hook 块，因本文件已 hook 同类同方法，
+    // 改为把片段体并入现有方法（片段代码原样，%orig 只调一次）。
+    if ([[NSUserDefaults standardUserDefaults] boolForKey:@"DKXSHideBottomDot"]) {
+        static char kDKXSBottomDotBadgeCacheKey;
+        NSArray *badges = objc_getAssociatedObject(self, &kDKXSBottomDotBadgeCacheKey);
+        if (!badges) {
+            NSMutableArray *tmp = [NSMutableArray array];
+            for (UIView *subview in [self subviews]) {
+                if ([subview isKindOfClass:NSClassFromString(@"DUXBadge")]) {
+                    [tmp addObject:subview];
+                }
+            }
+            badges = [tmp copy];
+            objc_setAssociatedObject(self, &kDKXSBottomDotBadgeCacheKey, badges, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        }
+        for (UIView *badge in badges) {
+            badge.hidden = YES;
+        }
+    }
 }
 
 %end

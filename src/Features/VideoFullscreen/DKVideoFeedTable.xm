@@ -4,7 +4,6 @@
 
 #import "DKVideoFeedTable.h"
 #import "DKVideoFullscreen.h"
-#import "DKGlassTabBar.h"
 #import "DouyinHeaders.h"
 #import <objc/runtime.h>
 #import <math.h>
@@ -103,14 +102,9 @@ NSNumber *DKVideoFeedTableOriginalHeight(UIView *table) {
     return original;
 }
 
-// 底栏收缩成圆键时与视频全屏同等对待：视频表撑满整屏，否则圆键下方留一条黑底。
-static BOOL DKFeedStretchOn(void) {
-    return DKVideoFullscreenOn() || DKGlassTabBarIsCollapsed();
-}
-
 // 该视图所在视频表撑高前的高度，也就是 HUD 的钉位目标；不在撑高作用域内返回 0。
 static CGFloat DKFeedOriginalHeight(UIView *view) {
-    if (!DKFeedStretchOn()) return 0.0;
+    if (!DKVideoFullscreenOn()) return 0.0;
     return DKVideoFeedTableOriginalHeight(DKFeedTableForView(view)).doubleValue;
 }
 
@@ -119,7 +113,7 @@ static CGFloat DKFeedOriginalHeight(UIView *view) {
 // 共享撑高规则同时供表写入与控制器布局入口调用。首页表自己实现 setFrame:，
 // 详情表继承基类的写入入口；已达到目标高度的写入直接放行。
 static CGRect DKFeedTableAdjustFrameToHeight(UITableView *table, CGRect frame, CGFloat target) {
-    if (!DKFeedStretchOn()) {
+    if (!DKVideoFullscreenOn()) {
         // 关闭后一律放行，抖音写什么就是什么；标记清掉以免 HUD 继续被钉。
         objc_setAssociatedObject(table, &kDKFeedOriginalHeightKey, nil,
                                  OBJC_ASSOCIATION_RETAIN_NONATOMIC);
@@ -160,7 +154,7 @@ CGRect DKVideoFeedTableAdjustFrame(UITableView *table, CGRect frame) {
 // 详情表在建行前可能尚未挂入父视图，此时取已加载控制器根视图的高度。
 // 首次写表尺寸之前记录真实原高，供首个 Cell 的 HUD 钉位使用。
 BOOL DKVideoFeedTablePrepareForController(UIViewController *controller, UITableView *table) {
-    if (!DKFeedStretchOn() || !NSThread.isMainThread || !table) return NO;
+    if (!DKVideoFullscreenOn() || !NSThread.isMainThread || !table) return NO;
     Class tableClass = DKVideoFeedTableClass();
     UIView *root = controller.viewIfLoaded;
     if (!tableClass || ![table isKindOfClass:tableClass] || !root) return NO;
@@ -193,16 +187,7 @@ BOOL DKVideoFeedTablePrepareForController(UIViewController *controller, UITableV
 
 %end
 
-static void DKSyncFeedTableLayout(UITableView *table, DKFeedTableLayoutStats *stats);
-
 %hook AWEFeedTableView
-
-// 表每次布局（滚动时频繁触发）都补正一次：收缩后即使没有控制器布局事件、
-// 抖音也不重写表 frame，撑高/还原也能在下一次表布局时生效。
-- (void)layoutSubviews {
-    %orig;
-    DKSyncFeedTableLayout(self, &gFeedTableLayoutStats);
-}
 
 - (void)setFrame:(CGRect)frame {
     CGRect adjusted = DKVideoFeedTableAdjustFrame(self, frame);
@@ -222,22 +207,6 @@ static void DKSyncFeedTableLayout(UITableView *table, DKFeedTableLayoutStats *st
     stats->runs++;
     if (!table) return;
 
-    if (!DKFeedStretchOn()) {
-        // 展开底栏或关开关后，把撑高过的表还原回原高，不等抖音下一次写 frame。
-        NSNumber *original = DKVideoFeedTableOriginalHeight(table);
-        if (!original) return;
-        objc_setAssociatedObject(table, &kDKFeedOriginalHeightKey, nil,
-                                 OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-        objc_setAssociatedObject(table, &kDKPadFeedBottomReserveKey, nil,
-                                 OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-        CGRect frame = table.frame;
-        if (fabs(frame.size.height - original.doubleValue) > kDKFeedTolerance) {
-            frame.size.height = original.doubleValue;
-            table.frame = frame;
-        }
-        return;
-    }
-
     CGRect adjusted = DKVideoFeedTableAdjustFrame(table, table.frame);
     if (CGRectIsNull(adjusted)) return;
     if (DKFeedWriteThrottled(table, table.frame)) return;
@@ -248,35 +217,12 @@ static void DKSyncFeedTableLayout(UITableView *table, DKFeedTableLayoutStats *st
     stats->adjustments++;
 }
 
-static void DKFeedCollectTables(UIView *view, NSMutableArray<UITableView *> *out, NSUInteger depth) {
-    // 表在窗口下约 18 层，深度上限须盖过它，否则 RefreshAll 永远找不到表。
-    if (!view || depth > 40) return;
-    Class cls = DKVideoFeedTableClass();
-    if (cls && [view isKindOfClass:cls]) [out addObject:(UITableView *)view];
-    for (UIView *sub in view.subviews) DKFeedCollectTables(sub, out, depth + 1);
-}
-
-void DKVideoFeedTableRefreshAll(void) {
-    if (!NSThread.isMainThread) {
-        dispatch_async(dispatch_get_main_queue(), ^{ DKVideoFeedTableRefreshAll(); });
-        return;
-    }
-    NSMutableArray<UITableView *> *tables = [NSMutableArray array];
-    for (UIWindow *window in UIApplication.sharedApplication.windows) {
-        if (window.windowLevel != UIWindowLevelNormal) continue;
-        DKFeedCollectTables(window, tables, 0);
-    }
-    for (UITableView *table in tables) {
-        DKSyncFeedTableLayout(table, &gFeedTableLayoutStats);
-        [table setNeedsLayout];
-    }
-}
-
 %hook AWEFeedTableViewController
 
 - (void)viewDidLayoutSubviews {
-    DKSyncFeedTableLayout(self.tableView, &gFeedTableLayoutPreStats);
+    if (DKVideoFullscreenOn()) DKSyncFeedTableLayout(self.tableView, &gFeedTableLayoutPreStats);
     %orig;
+    if (!DKVideoFullscreenOn()) return;
     DKSyncFeedTableLayout(self.tableView, &gFeedTableLayoutStats);
 }
 
@@ -285,8 +231,9 @@ void DKVideoFeedTableRefreshAll(void) {
 %hook AWEAwemeDetailTableViewController
 
 - (void)viewDidLayoutSubviews {
-    DKSyncFeedTableLayout(self.tableView, &gDetailTableLayoutPreStats);
+    if (DKVideoFullscreenOn()) DKSyncFeedTableLayout(self.tableView, &gDetailTableLayoutPreStats);
     %orig;
+    if (!DKVideoFullscreenOn()) return;
     DKSyncFeedTableLayout(self.tableView, &gDetailTableLayoutStats);
 }
 
@@ -308,7 +255,7 @@ static BOOL DKFeedHUDPinsBothDirections(UIView *view) {
 // 不在已撑高的表内就在这里放行——那种页面的 HUD 本来就该跟着页面走；误钉成 Cell 满高会让
 // 好友聊天页的文案/昵称/点赞栏整体下移一个底栏高。
 CGRect DKFeedHUDAdjustFrame(UIView *view, CGRect frame) {
-    if (!DKFeedStretchOn()) return CGRectNull;
+    if (!DKVideoFullscreenOn()) return CGRectNull;
 
     UIView *table = DKFeedTableForView(view);
     if (!table) return CGRectNull;

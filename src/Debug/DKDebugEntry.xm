@@ -8,7 +8,7 @@
 #import "DKDebugInspector.h"
 #import "DKDCFeedProbe.h"
 #import "DKUpdateBlock.h"
-#import "DKProfileSettingsEntry.h"
+#import "DKPlaybackResume.h"
 #import "DKDebugCapture.h"
 #import "DKAudioProbe.h"
 #import "DY778Core.h"
@@ -105,8 +105,7 @@ static AWESettingItemModel *DKMakeDebugSwitch(void) {
             [report appendString:DY778SLDiagnosticsText()];
             [report appendString:DKDCFeedProbeText()];
             [report appendString:DKUpdateBlockText()];
-            [report appendString:@"\n=== profile settings entry ===\n"];
-            [report appendString:DKProfileSettingsEntryStatus()];
+            [report appendString:DKPlaybackResumeText()];
             [UIPasteboard generalPasteboard].string = report;
             DKDebugShowToast([NSString stringWithFormat:@"视图树已复制（%lu 字）", (unsigned long)report.length]);
         }

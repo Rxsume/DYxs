@@ -3,7 +3,7 @@
 
 @class AWESettingSectionModel;
 
-/// 自动消息的设置、配置和运行入口。
+/// 自动消息与好友分享进推荐的设置、配置和运行入口。
 @interface DKXSAutoMessage : NSObject
 + (NSMutableArray<NSMutableDictionary *> *)messageConfigs;
 + (void)saveMessageConfigs:(NSArray *)configs;
@@ -23,6 +23,7 @@
 
 + (NSArray<AWESettingSectionModel *> *)settingsSectionsWithRootViewController:(UIViewController *)rootViewController;
 + (void)runDailyMessageCheckIfNeeded;
++ (void)scanFriendSharesWithToast:(BOOL)showToast;
 
 @end
 

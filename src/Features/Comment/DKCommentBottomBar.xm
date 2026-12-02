@@ -568,6 +568,11 @@ static void DKSetCommentEditing(AWECommentContainerViewController *controller, B
 }
 
 - (void)layoutSubviews {
+    // 第 3 批合并段 3a-M3（底栏评论隐藏门；底栏高度位移逻辑已删）：方法入口处门控。
+    if (DKXSGetBool(@"DKXSHideComment")) {
+        [self removeFromSuperview];
+        return;
+    }
     %orig;
     DKApplyDetailInputBackgroundState(self);
 }

@@ -120,10 +120,6 @@
 - (BOOL)isAutoPlay;
 @end
 
-// 41.3.0 播放层级里出现的播放器控制器（Merge 的子播放器），时间回调可能送到它身上。
-@interface AWEPlayVideoViewController : UIViewController
-@end
-
 // 详情页控制器：本文件内无完整声明，只补推进逻辑要读的 tableView 属性。
 // 用 (id) + respondsToSelector: 守卫访问，声明仅作说明。
 @interface AWEAwemeDetailTableViewController : UIViewController
@@ -146,7 +142,7 @@
 %hook AWEAwemeDetailTableViewController
 
 - (BOOL)hasIphoneAutoPlaySwitch {
-    return DKXSGetBool(@"DKXSEnableAutoPlay") ? YES : %orig;
+    return YES;
 }
 
 %end
@@ -154,7 +150,7 @@
 %hook AWEAwemeDetailContainerPlayControlConfig
 
 - (BOOL)enableUserProfilePostAutoPlay {
-    return DKXSGetBool(@"DKXSEnableAutoPlay") ? YES : %orig;
+    return YES;
 }
 
 %end
@@ -162,7 +158,7 @@
 %hook AWEFeedIPhoneAutoPlayManager
 
 - (BOOL)isAutoPlayOpen {
-    return DKXSGetBool(@"DKXSEnableAutoPlay") ? YES : %orig;
+    return YES;
 }
 
 %end
@@ -170,7 +166,7 @@
 %hook AWEFeedModuleService
 
 - (BOOL)getFeedIphoneAutoPlayState {
-    return DKXSGetBool(@"DKXSEnableAutoPlay") ? YES : %orig;
+    return YES;
 }
 %end
 
@@ -178,7 +174,7 @@
 
 - (BOOL)getFeedIphoneAutoPlayState {
     BOOL r = %orig;
-    return DKXSGetBool(@"DKXSEnableAutoPlay") ? YES : r;
+    return YES;
 }
 %end
 
@@ -408,7 +404,7 @@ static void DKXSAutoPlayMaybeAdvanceFeedOnTime(UIViewController *playerVC, doubl
     static __weak UIViewController *sLastPlayer = nil;
     static NSTimeInterval sLastAdvanceTime = 0;
     NSTimeInterval now = CFAbsoluteTimeGetCurrent();
-    if (sLastPlayer == playerVC && now - sLastAdvanceTime < 1.0) return;
+    if (sLastPlayer == playerVC && now - sLastAdvanceTime < 2.0) return;
     sLastPlayer = playerVC;
     sLastAdvanceTime = now;
     if (DKXSAutoPlayAdvanceFeedByScroll(feedVC)) {
@@ -420,7 +416,7 @@ static void DKXSAutoPlayMaybeAdvanceFeedOnTime(UIViewController *playerVC, doubl
 
 // 调用方传 NO 时，详情页内的播放器改为 YES 再 %orig；详情页外原样 %orig。
 - (void)setIsAutoPlay:(BOOL)arg0 {
-    if (!arg0 && DKXSGetBool(@"DKXSEnableAutoPlay") && DKXSAutoPlayInDetailPage(self)) {
+    if (!arg0 && DKXSAutoPlayInDetailPage(self)) {
         %orig(YES);
     } else {
         %orig;
@@ -430,8 +426,7 @@ static void DKXSAutoPlayMaybeAdvanceFeedOnTime(UIViewController *playerVC, doubl
 // 39.6.0 的详情页可能根本不调 setter、属性默认 NO：%orig 后再强制置 YES。
 - (void)prepareForDisplay {
     %orig;
-    if (DKXSGetBool(@"DKXSEnableAutoPlay") &&
-        [self respondsToSelector:@selector(isAutoPlay)] &&
+    if ([self respondsToSelector:@selector(isAutoPlay)] &&
         [self respondsToSelector:@selector(setIsAutoPlay:)] &&
         DKXSAutoPlayInDetailPage(self) && ![self isAutoPlay]) {
         [self setIsAutoPlay:YES];
@@ -452,7 +447,7 @@ static void DKXSAutoPlayMaybeAdvanceFeedOnTime(UIViewController *playerVC, doubl
 // 与 AWEAwemePlayVideoViewController 同逻辑；Batch5b 也 hook 了这两个方法，
 // 串联只应用默认倍速，不顶掉。
 - (void)setIsAutoPlay:(BOOL)arg0 {
-    if (!arg0 && DKXSGetBool(@"DKXSEnableAutoPlay") && DKXSAutoPlayInDetailPage(self)) {
+    if (!arg0 && DKXSAutoPlayInDetailPage(self)) {
         %orig(YES);
     } else {
         %orig;
@@ -461,8 +456,7 @@ static void DKXSAutoPlayMaybeAdvanceFeedOnTime(UIViewController *playerVC, doubl
 
 - (void)prepareForDisplay {
     %orig;
-    if (DKXSGetBool(@"DKXSEnableAutoPlay") &&
-        [self respondsToSelector:@selector(isAutoPlay)] &&
+    if ([self respondsToSelector:@selector(isAutoPlay)] &&
         [self respondsToSelector:@selector(setIsAutoPlay:)] &&
         DKXSAutoPlayInDetailPage(self) && ![self isAutoPlay]) {
         [self setIsAutoPlay:YES];
@@ -481,7 +475,7 @@ static void DKXSAutoPlayMaybeAdvanceFeedOnTime(UIViewController *playerVC, doubl
 
 // 与上面两个播放器类同逻辑；这两个方法只有本兜底 hook。
 - (void)setIsAutoPlay:(BOOL)arg0 {
-    if (!arg0 && DKXSGetBool(@"DKXSEnableAutoPlay") && DKXSAutoPlayInDetailPage(self)) {
+    if (!arg0 && DKXSAutoPlayInDetailPage(self)) {
         %orig(YES);
     } else {
         %orig;
@@ -490,8 +484,7 @@ static void DKXSAutoPlayMaybeAdvanceFeedOnTime(UIViewController *playerVC, doubl
 
 - (void)prepareForDisplay {
     %orig;
-    if (DKXSGetBool(@"DKXSEnableAutoPlay") &&
-        [self respondsToSelector:@selector(isAutoPlay)] &&
+    if ([self respondsToSelector:@selector(isAutoPlay)] &&
         [self respondsToSelector:@selector(setIsAutoPlay:)] &&
         DKXSAutoPlayInDetailPage(self) && ![self isAutoPlay]) {
         [self setIsAutoPlay:YES];
@@ -508,23 +501,13 @@ static void DKXSAutoPlayMaybeAdvanceFeedOnTime(UIViewController *playerVC, doubl
 
 %end
 
-%hook AWEPlayVideoViewController
-
-// 41.3.0 兜底：时间回调可能送到 Merge 的子播放器身上，同一套推进判断。
-- (void)player:(id)player updatePlayTime:(double)time canPlayTime:(double)buffered totalTime:(double)total {
-    DKXSAutoPlayMaybeAdvanceFeedOnTime((UIViewController *)self, time, total);
-    %orig(player, time, buffered, total);
-}
-
-%end
-
 %hook AWEAwemeDetailTableViewController
 
 // 可靠触发点：滑到新作品时 cell 将显示，层级已建立；%orig 后把详情页内
 // 三个播放器类之一且 isAutoPlay 为 NO 的一律置 YES。
 - (void)tableView:(UITableView *)tableView willDisplayCell:(UITableViewCell *)cell forRowAtIndexPath:(NSIndexPath *)indexPath {
     %orig;
-    if (DKXSGetBool(@"DKXSEnableAutoPlay")) DKXSAutoPlayForceInChildren((UIViewController *)self, 0);
+    DKXSAutoPlayForceInChildren((UIViewController *)self, 0);
 }
 
 %end
@@ -536,8 +519,7 @@ static void DKXSAutoPlayMaybeAdvanceFeedOnTime(UIViewController *playerVC, doubl
 // 注意：DKXSAutoMessageHooks.xm 也 hook 了同方法（FriendShare 上报），
 // 两处串联；本 hook 跳过 %orig 时那次上报少一次（视频实际没循环），无害。
 - (void)playerWillStartNextLoop:(id)player {
-    UIViewController *detailVC = DKXSGetBool(@"DKXSEnableAutoPlay")
-        ? DKXSAutoPlayDetailTableVC((UIViewController *)self) : nil;
+    UIViewController *detailVC = DKXSAutoPlayDetailTableVC((UIViewController *)self);
     if (detailVC) {
         static __weak UIViewController *sLastPlayer = nil;
         static NSTimeInterval sLastAdvanceTime = 0;
@@ -547,23 +529,6 @@ static void DKXSAutoPlayMaybeAdvanceFeedOnTime(UIViewController *playerVC, doubl
                 sLastPlayer = self;
                 sLastAdvanceTime = now;
                 return; // 已推进，跳过 %orig，旧视频不循环
-            }
-        }
-    }
-    // 41.3.0 兜底：时间回调可能不再送达，循环点上再试一次推荐页推进。
-    if (DKXSGetBool(@"DKXSEnableAutoPlay")) {
-        UIViewController *feedVC = DKXSAutoPlayFeedVC((UIViewController *)self);
-        if (feedVC) {
-            static __weak UIViewController *sLastFeedPlayer = nil;
-            static NSTimeInterval sLastFeedAdvanceTime = 0;
-            NSTimeInterval now = CFAbsoluteTimeGetCurrent();
-            if (!(sLastFeedPlayer == self && now - sLastFeedAdvanceTime < 0.5)) {
-                if (DKXSAutoPlayAdvanceFeedByScroll(feedVC)) {
-                    sLastFeedPlayer = self;
-                    sLastFeedAdvanceTime = now;
-                    DKXSAutoPlayKickFeedPlayback(feedVC);
-                    return; // 已推进，跳过 %orig，旧视频不循环
-                }
             }
         }
     }
@@ -605,7 +570,8 @@ static void DKXSAutoPlayMaybeAdvanceFeedOnTime(UIViewController *playerVC, doubl
 %end
 
 %ctor {
-    // 无条件安装：各 hook 内已逐个读开关，关时一律透传；开关后开不必重启抖音。
-    %init(AutoPlay);
-    %init(AutoPlayFallback);
+    if (DKXSGetBool(@"DKXSEnableAutoPlay")) {
+        %init(AutoPlay);
+        %init(AutoPlayFallback);
+    }
 }

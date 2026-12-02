@@ -150,10 +150,6 @@ void DKSettingsOpenMain(UIViewController *presenter);
 /// 不跳转抖音设置页。presenter 已有模态在展示时不叠加。
 void DKSettingsPresentMainPanel(UIViewController *presenter);
 
-/// 把 DYxs 设置一级页装进独立导航控制器原地弹出（不依赖抖音导航栈，也不走面板控制器），
-/// 供入口打开失败时的最后兜底。presenter 已有模态在展示时不叠加。
-void DKSettingsPresentMainPageModal(UIViewController *presenter);
-
 #ifdef __cplusplus
 }
 #endif

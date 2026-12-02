@@ -318,11 +318,6 @@ static void DKProgressTimeSyncMargin(AWEFeedProgressSlider *slider, CGFloat desi
     DKProgressTimeStyle style = DKProgressTimeCurrentStyle();
     if (!slider || style == DKProgressTimeStyleOff) return;
 
-    // 每次布局都重关裁剪：抖音布局可能把 clipsToBounds 写回，同步时关一次不够。
-    self.clipsToBounds = NO;
-    self.superview.clipsToBounds = NO;
-    self.superview.superview.clipsToBounds = NO;
-
     UIFont *font = DKProgressTimeFont();
     CGRect bar = [self convertRect:slider.bounds fromView:slider];
     BOOL split = DKProgressTimeStyleSplit(style);
@@ -341,8 +336,6 @@ static void DKProgressTimeSyncMargin(AWEFeedProgressSlider *slider, CGFloat desi
     }
     CGFloat top = [self pixelAligned:baseline - font.ascender];
     CGFloat height = ceil(font.lineHeight);
-    // 下方样式就放下方：数字落在容器下沿之外，靠同步时关掉裁剪显示（收缩撑高后底栏区透明）。
-    (void)height;
     CGFloat trailingX = _inlineFits ? CGRectGetMaxX(bar) + DKProgressTimeInlineGap : CGRectGetMaxX(bar) - trailingWidth;
     _trailingLabel.frame = CGRectMake([self pixelAligned:trailingX], top, trailingWidth, height);
     if (split) {
@@ -379,10 +372,6 @@ static void DKProgressTimeSync(UIView *container) {
     }
     view.slider = slider;
     view.frame = container.bounds;
-    // 下方读数要画到容器与 HUD 根视图下沿之外，关掉裁剪（表撑高时仍在 Cell 内）。
-    container.clipsToBounds = NO;
-    container.superview.clipsToBounds = NO;
-    view.clipsToBounds = NO;
     [view syncVisibility];
     [view refresh];
 }
