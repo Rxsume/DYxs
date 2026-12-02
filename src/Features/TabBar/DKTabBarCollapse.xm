@@ -6,6 +6,7 @@
 
 #import "DKTabBarCollapse.h"
 #import "DKGlassTabBar.h"
+#import "DKVideoFeedTable.h"
 #import "DKGlassGuard.h"
 #import "DKKeys.h"
 #import "DKSettings.h"
@@ -56,9 +57,11 @@ DKTabBarCollapseSide DKTabBarCollapseCurrentSide(void) {
     if (translation.y <= -kDKCollapseDistance) {
         _fired = YES;
         DKGlassTabBarSetCollapsed(YES);
+        DKVideoFeedTableRefreshAll();
     } else if (translation.y >= kDKExpandDistance) {
         _fired = YES;
         DKGlassTabBarSetCollapsed(NO);
+        DKVideoFeedTableRefreshAll();
     }
 }
 
@@ -144,7 +147,10 @@ void DKTabBarCollapseDetach(void) {
 // 系统展开时先显示胶囊再开始形变，收缩过程不会显示胶囊。
 - (void)setHidden:(BOOL)hidden {
     %orig;
-    if (!hidden) DKGlassTabBarPlatterDidShow(self);
+    if (!hidden) {
+        DKGlassTabBarPlatterDidShow(self);
+        DKVideoFeedTableRefreshAll();
+    }
 }
 
 %end
