@@ -120,7 +120,6 @@ static NSArray<DKSettingsSection *> *DKBuildMain(void) {
             DKRow(@"DKXSHidePadTabBarElements", @"ic_squaresplit_outlined_20"),
             DKRow(@"DKXSHideEntry", @"ic_fullscreen_outlined_16"),
             DKRow(@"DKXSRemoveEntry", @"ic_fullscreen_outlined_16"),
-            DKRow(DKKeyInteractionCollapse, @"ic_squaresplit_outlined_20"),
         ]),
         // 第 3 批：侧边栏（3b，4 键）。
         DKSection(@"侧边栏", @[
@@ -378,78 +377,9 @@ static NSArray<DKSettingsSection *> *DKBuildMain(void) {
                     DKRow(@"DKXSLiveLikeInterval", @"ic_clock_outlined_20"),
                     DKRow(@"DKXSLiveLikePause", @"ic_clock_outlined_20"),
                 ]),
-                // DY778 直播间工具（1.0-8 模块 1；键见 DY778RemainingSettings.xm）。
-                DKSection(@"直播间工具", @[
-                    DKRow(@"DKXSLiveToolsStealth", @"ic_eyeslash_outlined_20"),
-                    DKRow(@"DKXSLiveToolsScheduler", @"ic_comment_outlined_20"),
-                    DKRow(@"DKXSLiveToolsInterval", @"ic_clock_outlined_20"),
-                    DKRow(@"DKXSLiveToolsText", @"ic_text_outlined_20"),
-                    DKRow(@"DKXSLiveToolsRisk", @"ic_star_outlined_20"),
-                    DKRow(@"DKXSLiveToolsTTWID", @"ic_text_outlined_20"),
-                ]),
-                // DY778 直播数据分析（1.0-8 模块 2；键见 DY778RemainingSettings.xm）。
-                DKSection(@"直播数据分析", @[
-                    DKRow(@"DKXSLiveAnalysisEnabled", @"ic_collection_outlined_20"),
-                    DKRow(@"DKXSLiveAnalysisCompact", @"ic_collection_outlined_20"),
-                    DKRow(@"DKXSLiveAnalysisEntryPosition", @"ic_location_outlined_20"),
-                    DKRow(@"DKXSLiveAnalysisAudience", @"ic_personcircleclean_outlined_20"),
-                    DKRow(@"DKXSLiveAnalysisAudienceValues", @"ic_text_outlined_20"),
-                    DKRow(@"DKXSLiveAnalysisAudienceNotice", @"ic_bell_outlined_20"),
-                    DKRow(@"DKXSLiveAnalysisGiftNotice", @"ic_bell_outlined_20"),
-                    DKRow(@"DKXSLiveAnalysisGetVisitor", @"ic_userplus_outlined_20"),
-                    DKRow(@"DKXSLiveAnalysisClearVisitor", @"ic_eyeslash_outlined_20"),
-                    DKRow(@"DKXSLiveAnalysisResetPosition", @"ic_arrowleft_outlined_20"),
-                    DKRow(@"DKXSLiveAnalysisInfo", @"ic_msg_outlined_20"),
-                ]),
-                // DY778 红包福袋（1.0-8 模块 3；键见 DY778RemainingSettings.xm）。
-                DKSection(@"红包福袋", @[
-                    DKRow(@"DKXSRedEnvelopeEnabled", @"ic_star_outlined_20"),
-                    DKRow(@"DKXSRedEnvelopeAutoClaim", @"ic_star_outlined_20"),
-                    DKRow(@"DKXSRedEnvelopeMode", @"ic_star_outlined_20"),
-                    DKRow(@"DKXSRedEnvelopeShowEntry", @"ic_location_outlined_20"),
-                    DKRow(@"DKXSRedEnvelopeEntryPosition", @"ic_location_outlined_20"),
-                    DKRow(@"DKXSRedEnvelopeDelay", @"ic_clock_outlined_20"),
-                    DKRow(@"DKXSRedEnvelopeHaptics", @"ic_star_outlined_20"),
-                    DKRow(@"DKXSRedEnvelopeCompact", @"ic_text_outlined_20"),
-                    DKRow(@"DKXSRedEnvelopeNotifyResult", @"ic_bell_outlined_20"),
-                    DKRow(@"DKXSRedEnvelopePrompt", @"ic_msg_outlined_20"),
-                    DKRow(@"DKXSRedEnvelopeResetPosition", @"ic_arrowleft_outlined_20"),
-                    DKRow(@"DKXSRedEnvelopeHistory", @"ic_collection_outlined_20"),
-                    DKRow(@"DKXSSuperLuckyEnabled", @"ic_star_outlined_20"),
-                    DKRow(@"DKXSSuperLuckyShowEntry", @"ic_location_outlined_20"),
-                    DKRow(@"DKXSSuperLuckyEntryPosition", @"ic_location_outlined_20"),
-                    DKRow(@"DKXSSuperLuckyDelay", @"ic_clock_outlined_20"),
-                    DKRow(@"DKXSSuperLuckyHaptics", @"ic_star_outlined_20"),
-                    DKRow(@"DKXSSuperLuckyCompact", @"ic_text_outlined_20"),
-                    DKRow(@"DKXSSuperLuckyNotifyResult", @"ic_bell_outlined_20"),
-                    DKRow(@"DKXSSuperLuckyAutoFollow", @"ic_userplus_outlined_20"),
-                    DKRow(@"DKXSSuperLuckyDrawReminder", @"ic_bell_outlined_20"),
-                    DKRow(@"DKXSSuperLuckyDrawReminderSeconds", @"ic_clock_outlined_20"),
-                    DKRow(@"DKXSLuckyDrawReminder", @"ic_bell_outlined_20"),
-                    DKRow(@"DKXSLuckyDrawReminderSeconds", @"ic_clock_outlined_20"),
-                    DKRow(@"DKXSSuperLuckyResetPosition", @"ic_arrowleft_outlined_20"),
-                    DKRow(@"DKXSSuperLuckyHistory", @"ic_collection_outlined_20"),
-                    DKRow(@"DKXSRedEnvelopeInfo", @"ic_msg_outlined_20"),
-                ]),
                 // DY778 星牌查询（1.0-3 新增；键见 DY778RemainingSettings.xm）。
                 DKSection(@"星牌查询", @[
                     DKRow(@"DKXSFansEnabled", @"ic_star_outlined_20"),
-                    DKRow(@"DKXSFansProfileLevel", @"ic_star_outlined_20"),
-                    DKRow(@"DKXSFansLevelScale", @"ic_text_outlined_20"),
-                    DKRow(@"DKXSFansLevelFontSize", @"ic_text_outlined_20"),
-                    DKRow(@"DKXSFansLevelColor", @"ic_magic_outlined_20"),
-                ]),
-                // DY778 杂项（1.0-8 模块 4；键见 DY778RemainingSettings.xm；备份已去重删除）。
-                DKSection(@"杂项", @[
-                    DKRow(@"DKXSMiscCommentsEnabled", @"ic_comment_outlined_20"),
-                    DKRow(@"DKXSMiscListClearEnabled", @"ic_userplus_outlined_20"),
-                    DKRow(@"DKXSMiscListClearSettings", @"ic_collection_outlined_20"),
-                    DKRow(@"DKXSMiscLiveAppearanceEditor", @"ic_text_outlined_20"),
-                    DKRow(@"DKXSMiscLiveAppearanceAlignment", @"ic_location_outlined_20"),
-                    DKRow(@"DKXSMiscLiveAppearanceOrder", @"ic_location_outlined_20"),
-                    DKRow(@"DKXSMiscLiveAppearanceScale", @"ic_text_outlined_20"),
-                    DKRow(@"DKXSMiscDrawReminderInfo", @"ic_bell_outlined_20"),
-                    DKRow(@"DKXSMiscInfo", @"ic_msg_outlined_20"),
                 ]),
                 // DY778 数字自定义（1.0-3 新增；键见 DY778RemainingSettings.xm）。
                 DKSection(@"数字自定义", @[
@@ -647,8 +577,6 @@ static NSArray<DKSettingsSection *> *DKBuildMain(void) {
             DKRow(DKKeyGlassTabBarCapsuleHeight, @"ic_zoomout_outlined_20"),
             DKRow(DKKeyGlassTabBarCapsuleLength, @"ic_zoomoutrectangle_outlined"),
             DKRow(DKKeyGlassTabBarPlusSize, @"ic_camera_outlined"),
-            DKRow(DKKeyGlassTabBarCollapse, @"ic_squaresplit_outlined_20"),
-            DKRow(DKKeyGlassTabBarCollapseHideDot, @"ic_bellslash_outlined"),
             DKRow(DKKeyGlassTabBarPadPosition, @"ic_squaresplit_outlined_20"),
         ]),
         DKSection(@"音频可视化", @[
@@ -727,7 +655,6 @@ static NSArray<DKSettingsSection *> *DKBuildMain(void) {
             DKRow(DKKeyProgressAlwaysVisible, @"ic_playertime_outlined_20"),
             DKRow(DKKeyProgressPlayedOnly, @"ic_playerarrow_outlined"),
             DKRow(DKKeyProgressTimeStyle, @"ic_clock_outlined_20"),
-            DKRow(DKKeyBlockFeedNowPlaying, @"ic_playbackquaver_outlined"),
             // 优先小批（1 键）：自动播放。
             DKRow(@"DKXSEnableAutoPlay", @"ic_playerarrow_outlined"),
             // 第 5b 批（3 键）：后台播放、投屏 VPN、上下控制倍速。
@@ -886,9 +813,6 @@ static NSArray<DKSettingsSection *> *DKBuildMain(void) {
             // 第 7 批（DYads-，1 键）：展开评论区时不缩小视频，独立于全屏/毛玻璃开关。
             DKRow(@"DKXSDisableCommentVideoShrink", @"ic_fullscreen_outlined_16"),
         ]),
-        DKSection(@"版本更新", @[
-            DKRow(DKKeyBlockAppUpdate, @"ic_circlearrowin_outlined_20"),
-        ]),
     ]);
 
     DKSettingsPage *media = DKPage(@"媒体保存", @"ic_boxarrowdown_outlined", @[
@@ -963,7 +887,6 @@ static NSArray<DKSettingsSection *> *DKBuildMain(void) {
     DKSettingsPage *tools = DKPage(@"插件工具", @"ic_gearsimplify_outlined_20", @[
         DKSection(@"快捷入口", @[
             DKRow(DKKeyProfileSettingsEntry, @"ic_gearsimplify_outlined_20"),
-            DKRow(DKKeyProfileSettingsEntryPosition, @"ic_location_outlined_20"),
             DKRow(DKKeyProfileSettingsEntryName, @"ic_text_outlined_20"),
         ]),
         DKSection(@"调试", @[
@@ -1081,8 +1004,6 @@ NSArray<NSString *> *DKSettingsLayoutRequires(NSString *key) {
         requires = @{
             DKKeyAudioVizPosition:       @[ DKKeyGlassTabBar ],
             DKKeyGlassTabBarPadPosition: @[ DKKeyGlassTabBar ],
-            DKKeyGlassTabBarCollapse:    @[ DKKeyGlassTabBar ],
-            DKKeyGlassTabBarCollapseHideDot: @[ DKKeyGlassTabBarCollapse ],
             DKKeyGlassTabBarCapsuleHeight: @[ DKKeyGlassTabBar ],
             DKKeyGlassTabBarCapsuleLength: @[ DKKeyGlassTabBar ],
             DKKeyGlassTabBarPlusSize:    @[ DKKeyGlassTabBar ],
@@ -1096,7 +1017,6 @@ NSArray<NSString *> *DKSettingsLayoutRequires(NSString *key) {
             DKKeyChatTopStreakPosition:  @[ DKKeyChatTopCenter ],
             DKKeyChatTopOnlinePosition:  @[ DKKeyChatTopCenter ],
             DKKeyMinimumLikes:           @[ DKKeyFilterLowLikes ],
-            DKKeyProfileSettingsEntryPosition: @[ DKKeyProfileSettingsEntry ],
             DKKeyProfileSettingsEntryName: @[ DKKeyProfileSettingsEntry ],
             DKKeyDanmakuColorMode: @[ DKKeyDanmakuColorEnabled ],
             DKKeyDanmakuFixedColor: @[ DKKeyDanmakuColorEnabled ],
@@ -1180,6 +1100,7 @@ NSArray<DKSettingsBlocker *> *DKSettingsLayoutBlockers(NSString *key) {
             DKKeyTabTitleMall: DKTitleBlockers([DKKeyBottomBarHidePrefix stringByAppendingString:@"homepage_mall"]),
             DKKeyTabTitleNotification: DKTitleBlockers([DKKeyBottomBarHidePrefix stringByAppendingString:@"homepage_notification"]),
             DKKeyTabTitleProfile: DKTitleBlockers([DKKeyBottomBarHidePrefix stringByAppendingString:@"homepage_profile"]),
+            DKKeyProfileSettingsEntry: @[ DKBlockOn(DKKeyProfileRemoveServiceArea, @"主页功能区已在「个人主页精简」中移除") ],
             DKKeyChatTopOnlinePosition: @[ DKBlockOn(DKKeyChatRemoveOnline, @"在线状态已在「消息页精简」中移除") ],
             DKKeyChatGroupZoneNoAutoExpand: @[ DKBlockOn(DKKeyChatRemoveMenu, @"群功能栏已在「移除菜单按钮」中移除") ],
             DKKeyDanmakuFixedColor: @[ DKBlockNotEqual(DKKeyDanmakuColorMode, 0, @"当前颜色模式不是「固定颜色」") ],

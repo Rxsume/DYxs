@@ -911,7 +911,7 @@ typedef NS_ENUM(NSUInteger, DYEdgeMode) {
 @interface AWEProfileMixItemCollectionViewCell : UICollectionViewCell
 @end
 
-@interface AWEUserProfileUGCTaskCardStyleListCollectionViewCell : UIView
+@interface AWEProfileTaskCardStyleListCollectionViewCell : UIView
 @end
 
 @interface AWEProfileUserDetailComponent : NSObject
@@ -1560,7 +1560,7 @@ typedef NS_ENUM(NSUInteger, DYEdgeMode) {
 @interface AWEAwemeHotSpotTableViewController : UIViewController
 - (BOOL)prefersStatusBarHidden;
 @end
-@interface AWEFullPageFeedContainerViewController : UIViewController
+@interface AWEFullPageFeedNewContainerViewController : UIViewController
 - (BOOL)prefersStatusBarHidden;
 @end
 @interface AFDPureModePageContainerViewController : UIViewController
