@@ -176,6 +176,16 @@
         state.style = style;
         state.transparency = transparency;
     }
+    // 上游 DYYY：清掉直接盖在模糊层上的那层不透明容器（最外层 UICollectionView 等），
+    // 只清直接子 view，不碰深层；模糊层自身（tag 999）跳过。走 clearBackground:state:
+    // 记录原色，关开关时上方还原分支能一并恢复。
+    for (UIView *sub in view.subviews) {
+        if ([sub isKindOfClass:[UIVisualEffectView class]] || sub.tag == 999) continue;
+        UIColor *bg = sub.backgroundColor;
+        if (bg && CGColorGetAlpha(bg.CGColor) >= 0.99) {
+            [self clearBackground:sub state:state];
+        }
+    }
     if (effect && !CGRectEqualToRect(effect.frame, view.bounds)) effect.frame = view.bounds;
 }
 
