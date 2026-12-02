@@ -1432,6 +1432,11 @@ UIView *DKGlassTabBarCollapsedHitView(void) {
     return gCollapsed ? gCollapsePlatter : nil;
 }
 
+// 收缩状态位：不依赖圆键视图的弱引用存活，系统换实例时状态仍然准。
+BOOL DKGlassTabBarIsCollapsed(void) {
+    return gCollapsed;
+}
+
 #pragma mark - Hook
 
 %group DKGlassTabBarHooks
