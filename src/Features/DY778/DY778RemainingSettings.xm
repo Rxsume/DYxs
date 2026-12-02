@@ -85,7 +85,6 @@ static void DY778SyncRemainingSettings(void) {
         {@"DKXSRedEnvelopeNotifyResult", @"redEnvelope.notifyResult"},
         {@"DKXSRedEnvelopePrompt", @"redEnvelope.prompt"},
         {@"DKXSSuperLuckyEnabled", @"superLucky.enabled"},
-        {@"DKXSSuperLuckySkipFansClub", @"superLucky.skipFansClub"},
         {@"DKXSSuperLuckyShowEntry", @"superLucky.showEntry"},
         {@"DKXSSuperLuckyNotifyResult", @"superLucky.notifyResult"},
         {@"DKXSSuperLuckyHaptics", @"superLucky.haptics"},
@@ -507,11 +506,6 @@ static void DY778SyncRemainingSettings(void) {
     DKSettingsRegister(@"DKXSSuperLuckyEnabled", ^AWESettingItemModel *{
         return DKSettingsOnChange(DKSettingsWithInfo(DKMakeSwitch(@"DKXSSuperLuckyEnabled", @"启用超级福袋", @""),
             @"开启后，在直播间内发现超级福袋并按任务上下文尝试参与。观看任务须真实停留，DYxs 不伪造观看时长；关注/加团/送礼类任务不代做。只证明了原版「尝试领取」的代码路径，没有证据证明在抖音 40.8.0 上仍能成功参与。默认关闭。"),
-            ^{ DY778SyncRemainingSettings(); });
-    });
-    DKSettingsRegister(@"DKXSSuperLuckySkipFansClub", ^AWESettingItemModel *{
-        return DKSettingsOnChange(DKSettingsWithInfo(DKMakeSwitch(@"DKXSSuperLuckySkipFansClub", @"跳过粉丝团任务", @""),
-            @"开启后，加入粉丝团类福袋任务自动跳过不参与（默认跳过）。"),
             ^{ DY778SyncRemainingSettings(); });
     });
     DKSettingsRegister(@"DKXSSuperLuckyShowEntry", ^AWESettingItemModel *{

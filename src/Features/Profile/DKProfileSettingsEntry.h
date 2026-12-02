@@ -11,7 +11,6 @@ BOOL DKProfileEntryInTopBar(void);
 NSString *DKProfileEntryTitle(void);
 UIImage *DKProfileEntryGearImage(CGSize size);
 void DKProfileEntryConfigureButton(UIButton *button);
-NSString *DKProfileSettingsEntryStatus(void);
 
 void DKProfileComposeEntryRefresh(void);
 void DKProfileTopEntryRefresh(void);

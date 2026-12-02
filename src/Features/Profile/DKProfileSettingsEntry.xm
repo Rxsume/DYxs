@@ -191,73 +191,9 @@ static UIViewController *DKEntryPresenter(UIView *view) {
     return nil;
 }
 
-static NSString *gDKEntryLastTap = nil;
-
-static UIViewController *DKEntryTopmostPresenter(UIView *view) {
-    UIViewController *presenter = DKEntryPresenter(view);
-    if (!presenter) {
-        UIWindow *window = view.window;
-        if (!window) {
-            for (UIScene *scene in UIApplication.sharedApplication.connectedScenes) {
-                if (![scene isKindOfClass:UIWindowScene.class]) continue;
-                for (UIWindow *candidate in ((UIWindowScene *)scene).windows) {
-                    if (candidate.isKeyWindow) { window = candidate; break; }
-                }
-                if (window) break;
-            }
-        }
-        presenter = window.rootViewController;
-    }
-    while (presenter.presentedViewController) presenter = presenter.presentedViewController;
-    return presenter;
-}
-
-// 统一打开设置：先弹面板，下一轮主队列核验没弹出来就回落 push，并记录结果供导出诊断。
-static void DKEntryOpenSettings(UIView *view, NSString *source) {
-    UIViewController *presenter = DKEntryTopmostPresenter(view);
-    UIViewController *navPresenter = DKEntryPresenter(view);
-    gDKEntryLastTap = [NSString stringWithFormat:@"%@ src=%@ presenter=%@ navPresenter=%@",
-        [NSDate date], source,
-        presenter ? NSStringFromClass(presenter.class) : @"(nil)",
-        navPresenter ? NSStringFromClass(navPresenter.class) : @"(nil)"];
-    if (!presenter) return;
-    DKSettingsPresentMainPanel(presenter);
-    __weak UIViewController *weakPresenter = presenter;
-    __weak UIViewController *weakNavPresenter = navPresenter;
-    dispatch_async(dispatch_get_main_queue(), ^{
-        UIViewController *p = weakPresenter;
-        if (!p) return;
-        if (p.presentedViewController) {
-            gDKEntryLastTap = [gDKEntryLastTap stringByAppendingString:@" result=panel"];
-            return;
-        }
-        UIViewController *fallback = weakNavPresenter ?: p;
-        UINavigationController *nav = fallback.navigationController;
-        if (nav) {
-            UIViewController *topBefore = nav.topViewController;
-            DKSettingsOpenMain(fallback);
-            __weak UINavigationController *weakNav = nav;
-            __weak UIViewController *weakTopBefore = topBefore;
-            dispatch_async(dispatch_get_main_queue(), ^{
-                UINavigationController *n = weakNav;
-                UIViewController *pp = weakPresenter;
-                if (n && n.topViewController != weakTopBefore) {
-                    gDKEntryLastTap = [gDKEntryLastTap stringByAppendingString:@" result=fallback-push"];
-                } else if (pp) {
-                    DKSettingsPresentMainPageModal(pp);
-                    gDKEntryLastTap = [gDKEntryLastTap stringByAppendingString:@" result=fallback-modal-after-push"];
-                }
-            });
-        } else {
-            DKSettingsPresentMainPageModal(p);
-            gDKEntryLastTap = [gDKEntryLastTap stringByAppendingString:@" result=fallback-modal"];
-        }
-    });
-}
-
 void DKProfileEntryConfigureButton(UIButton *button) {
     [button addAction:[UIAction actionWithHandler:^(UIAction *action) {
-        DKEntryOpenSettings((UIView *)action.sender, @"top-gear");
+        DKSettingsOpenMain(DKEntryPresenter(action.sender));
     }] forControlEvents:UIControlEventTouchUpInside];
 }
 
@@ -281,9 +217,9 @@ void DKProfileSettingsEntryRefresh(void) {
 
 NSString *DKProfileSettingsEntryStatus(void) {
     NSMutableString *out = [NSMutableString string];
-    [out appendFormat:@"主页入口=%d 位置=%ld 名称=%@ 功能区移除=%d 已见原生功能区=%lu 最近一次让位：%@ 最近点击：%@\n", DKPrefBool(DKKeyProfileSettingsEntry),
+    [out appendFormat:@"主页入口=%d 位置=%ld 名称=%@ 功能区移除=%d 已见原生功能区=%lu 最近一次让位：%@\n", DKPrefBool(DKKeyProfileSettingsEntry),
         (long)DKEntryPosition(), DKProfileEntryTitle(), DKPrefBool(DKKeyProfileRemoveServiceArea), (unsigned long)gDKEntryHolders.allObjects.count,
-        gDKEntryLastTrim ?: @"无", gDKEntryLastTap ?: @"无"];
+        gDKEntryLastTrim ?: @"无"];
     for (AWEProfileEAVajraViewHolder *holder in gDKEntryHolders.allObjects) {
         NSMutableArray<NSString *> *titles = [NSMutableArray array];
         for (id card in [holder cardList]) {
@@ -344,7 +280,7 @@ NSString *DKProfileSettingsEntryStatus(void) {
         return;
     }
     [collectionView deselectItemAtIndexPath:indexPath animated:NO];
-    DKEntryOpenSettings(collectionView, @"service-card");
+    DKSettingsOpenMain(DKEntryPresenter(collectionView));
 }
 
 // 出现时的曝光补报按可见下标逐个走 cardWillDisplayAtIndexPath:，入口不在其中。

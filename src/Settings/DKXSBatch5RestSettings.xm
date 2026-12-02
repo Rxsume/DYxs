@@ -100,8 +100,59 @@
     });
 
     // ---------- 5d 外观与透明度 ----------
+    DKSettingsRegister(@"DKXSTopBarTransparent", ^AWESettingItemModel *{
+        return DKMakeTextInput(@"DKXSTopBarTransparent", @"设置顶栏透明", @"0-1小数", 12);
+    });
+    DKSettingsRegister(@"DKXSGlobalTransparency", ^AWESettingItemModel *{
+        return DKMakeTextInput(@"DKXSGlobalTransparency", @"设置全局透明", @"0-1小数", 12);
+    });
+    DKSettingsRegister(@"DKXSAvatarViewTransparency", ^AWESettingItemModel *{
+        return DKMakeTextInput(@"DKXSAvatarViewTransparency", @"首页头像透明", @"0-1小数", 12);
+    });
+    DKSettingsRegister(@"DKXSVideoBGColor", ^AWESettingItemModel *{
+        return DKMakeTextInput(@"DKXSVideoBGColor", @"视频背景颜色", @"十六进制", 12);
+    });
+    DKSettingsRegister(@"DKXSEnableNotificationTransparency", ^AWESettingItemModel *{
+        return DKMakeSwitch(@"DKXSEnableNotificationTransparency", @"通知玻璃效果",
+                            @"应用内推送窗口加毛玻璃效果。");
+    });
+    DKSettingsRegister(@"DKXSNotificationCornerRadius", ^AWESettingItemModel *{
+        return DKMakeTextInput(@"DKXSNotificationCornerRadius", @"通知圆角半径", @"默认12", 12);
+    });
+    DKSettingsRegister(@"DKXSElementScale", ^AWESettingItemModel *{
+        return DKMakeTextInput(@"DKXSElementScale", @"右侧栏缩放度", @"不填默认", 12);
+    });
+    DKSettingsRegister(@"DKXSNicknameScale", ^AWESettingItemModel *{
+        return DKMakeTextInput(@"DKXSNicknameScale", @"昵称文案缩放", @"不填默认", 12);
+    });
+    DKSettingsRegister(@"DKXSNicknameVerticalOffset", ^AWESettingItemModel *{
+        return DKMakeTextInput(@"DKXSNicknameVerticalOffset", @"昵称下移距离", @"不填默认", 12);
+    });
+    DKSettingsRegister(@"DKXSDescriptionVerticalOffset", ^AWESettingItemModel *{
+        return DKMakeTextInput(@"DKXSDescriptionVerticalOffset", @"文案下移距离", @"不填默认", 12);
+    });
+    DKSettingsRegister(@"DKXSIPLabelVerticalOffset", ^AWESettingItemModel *{
+        return DKMakeTextInput(@"DKXSIPLabelVerticalOffset", @"属地上移距离", @"不填默认", 12);
+    });
+    DKSettingsRegister(@"DKXSTabBarHeight", ^AWESettingItemModel *{
+        return DKMakeTextInput(@"DKXSTabBarHeight", @"修改底栏高度", @"默认为空", 12);
+    });
 
     // ---------- 5e 杂项与二次确认 ----------
+    DKSettingsRegister(@"DKXSEnableArea", ^AWESettingItemModel *{
+        return DKMakeSwitch(@"DKXSEnableArea", @"时间属地显示",
+                            @"时间标签后追加 IP 属地。");
+    });
+    DKSettingsRegister(@"DKXSGeonamesUsername", ^AWESettingItemModel *{
+        return DKMakeTextInput(@"DKXSGeonamesUsername", @"国外解析账号", @"需填写才能解析国外", 32);
+    });
+    DKSettingsRegister(@"DKXSLabelColor", ^AWESettingItemModel *{
+        return DKMakeTextInput(@"DKXSLabelColor", @"属地标签颜色", @"十六进制", 12);
+    });
+    DKSettingsRegister(@"DKXSEnableRandomGradient", ^AWESettingItemModel *{
+        return DKMakeSwitch(@"DKXSEnableRandomGradient", @"属地随机渐变",
+                            @"启用后覆盖上面的属地标签颜色（本移植为随机纯色，见 REPORT）。");
+    });
     DKSettingsRegister(@"DKXSCommentExactTime", ^AWESettingItemModel *{
         return DKMakeSwitch(@"DKXSCommentExactTime", @"评论具体时间",
                             @"评论时间显示为 yyyy-MM-dd HH:mm:ss。");

@@ -9,6 +9,7 @@
 
 typedef NS_OPTIONS(NSUInteger, DKXSFloatingButtonVisibility) {
     DKXSFloatingButtonVisibilityNone = 0,
+    DKXSFloatingButtonVisibilitySpeed = 1 << 0,
     DKXSFloatingButtonVisibilityClear = 1 << 1,
 };
 
@@ -29,5 +30,7 @@ typedef NS_OPTIONS(NSUInteger, DKXSFloatingButtonVisibility) {
                                              comment:(BOOL)comment
                                             pureMode:(BOOL)pureMode
                                            clearMode:(BOOL)clearMode
-                                        clearEnabled:(BOOL)clearEnabled;
+                                        speedEnabled:(BOOL)speedEnabled
+                                        clearEnabled:(BOOL)clearEnabled
+                                    hideSpeedOnClear:(BOOL)hideSpeedOnClear;
 @end

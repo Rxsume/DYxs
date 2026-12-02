@@ -53,6 +53,7 @@
 @interface AWESearchEntranceView : UIView
 @end
 @interface AWELeftSideBarModel : NSObject
+- (id)filterModuleItems:(id)moduleModel;
 @end
 // 上游 AwemeHeaders.h 中 AWELeftSideBarModuleModel / AWELeftSideBarItemModel 的声明：
 // 本文件以 id 接收模块/条目对象，ARC 下调用未声明的方法会报
@@ -152,9 +153,66 @@
 
 %hook AWELeftSideBarEntranceView
 
+- (void)setRedDot:(id)redDot {
+    // 偏离上游：上游此处无条件 %orig(nil)。改为仅在开关开时清零，否则开关形同虚设（见 REPORT.md）。
+    if (DKXSGetBool(@"DKXSHideSidebarDot")) {
+        %orig(nil);
+    } else {
+        %orig(redDot);
+    }
+}
+
+- (void)setNumericalRedDot:(id)numericalRedDot {
+    // 同上：上游无条件 %orig(nil)，改为开关门控。
+    if (DKXSGetBool(@"DKXSHideSidebarDot")) {
+        %orig(nil);
+    } else {
+        %orig(numericalRedDot);
+    }
+}
+
 - (void)layoutSubviews {
     %orig;
 
+    // 偏离上游：上游此处无条件隐藏 badge。改为仅在开关开时隐藏（见 REPORT.md）。
+    if (DKXSGetBool(@"DKXSHideSidebarDot")) {
+        for (UIView *subview in self.subviews) {
+            if ([subview isKindOfClass:%c(DUXBadge)]) {
+                subview.hidden = YES;
+                break;
+            }
+        }
+    }
+
+    UIResponder *responder = self;
+    UIViewController *parentVC = nil;
+    while ((responder = [responder nextResponder])) {
+        if ([responder isKindOfClass:%c(AWEFeedContainerViewController)]) {
+            parentVC = (UIViewController *)responder;
+            break;
+        }
+    }
+
+    if (!(parentVC && [[NSUserDefaults standardUserDefaults] boolForKey:@"DKXSHideLeftSideBar"])) {
+        return;
+    }
+
+    static char kDKXSLeftSideViewCacheKey;
+    NSArray *cachedViews = objc_getAssociatedObject(self, &kDKXSLeftSideViewCacheKey);
+    if (!cachedViews) {
+        NSMutableArray *views = [NSMutableArray array];
+        for (UIView *subview in self.subviews) {
+            if ([subview isKindOfClass:%c(DUXBaseImageView)]) {
+                [views addObject:subview];
+            }
+        }
+        cachedViews = [views copy];
+        objc_setAssociatedObject(self, &kDKXSLeftSideViewCacheKey, cachedViews, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    }
+
+    for (UIView *v in cachedViews) {
+        v.hidden = YES;
+    }
 }
 
 %end
@@ -490,6 +548,84 @@
 }
 %end
 
+static NSString *const kDKXSHideRecentAppsKey = @"DKXSHideSidebarRecentApps";
+static NSString *const kDKXSHideRecentUsersKey = @"DKXSHideSidebarRecentUsers";
+
+%hook AWELeftSideBarModel
+
+- (NSArray *)moduleModels {
+    NSArray *originalModels = %orig;
+
+    BOOL shouldHideRecentApps = DKXSGetBool(kDKXSHideRecentAppsKey);
+    BOOL shouldHideRecentUsers = DKXSGetBool(kDKXSHideRecentUsersKey);
+
+    if (!shouldHideRecentApps && !shouldHideRecentUsers) {
+        return originalModels;
+    }
+
+    NSMutableArray *filteredModels = [NSMutableArray arrayWithCapacity:originalModels.count];
+
+    for (id moduleModel in originalModels) {
+        if ([moduleModel respondsToSelector:@selector(moduleID)]) {
+            NSString *moduleID = [moduleModel moduleID];
+
+            if (shouldHideRecentApps && [moduleID isEqualToString:@"recently_apps_module"]) {
+                continue;
+            }
+
+            if (shouldHideRecentUsers && [moduleID isEqualToString:@"recently_users_module"]) {
+                continue;
+            }
+        }
+
+        id filteredModule = [self filterModuleItems:moduleModel];
+        if (filteredModule) {
+            [filteredModels addObject:filteredModule];
+        }
+    }
+
+    return [filteredModels copy];
+}
+
+%new
+- (id)filterModuleItems:(id)moduleModel {
+    if (![moduleModel respondsToSelector:@selector(items)] || ![moduleModel respondsToSelector:@selector(moduleID)]) {
+        return moduleModel;
+    }
+
+    NSString *moduleID = [moduleModel moduleID];
+    NSArray *originalItems = [moduleModel items];
+
+    if ([moduleID isEqualToString:@"top_area"]) {
+        // 只保留天气、设置、扫一扫
+        NSMutableArray *filteredItems = [NSMutableArray array];
+
+        for (id item in originalItems) {
+            if ([item respondsToSelector:@selector(businessType)]) {
+                NSString *businessType = [item businessType];
+
+                // 保留需要的组件
+                if ([businessType isEqualToString:@"weather_time_tip_component"] || [businessType isEqualToString:@"setting_page_component"] ||
+                    [businessType isEqualToString:@"top_area_vertical_cell"]) {
+                    [filteredItems addObject:item];
+                }
+            }
+        }
+
+        // 创建新的模块对象，保持原有属性但更新items
+        if ([moduleModel respondsToSelector:@selector(copy)]) {
+            id newModule = [moduleModel copy];
+            if ([newModule respondsToSelector:@selector(setItems:)]) {
+                [newModule setItems:[filteredItems copy]];
+            }
+            return newModule;
+        }
+    }
+
+    return moduleModel;
+}
+
+%end
 
 
 %ctor {
