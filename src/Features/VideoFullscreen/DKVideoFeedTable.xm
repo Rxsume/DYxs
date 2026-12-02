@@ -268,7 +268,11 @@ void DKVideoFeedTableRefreshAll(void) {
     }
     for (UITableView *table in tables) {
         DKSyncFeedTableLayout(table, &gFeedTableLayoutStats);
+        // 行高被适配器按旧表高缓存时，强制重查一次，cell 跟着表高走。
+        [table beginUpdates];
+        [table endUpdates];
         [table setNeedsLayout];
+        [table.superview setNeedsLayout];
     }
 }
 
@@ -400,4 +404,50 @@ static void DKVideoFeedTableRestore(void) {
 %ctor {
     gStretchedTables = [NSHashTable weakObjectsHashTable];
     DKVideoFullscreenRegisterRestore(DKVideoFeedTableRestore);
+}
+
+#pragma mark - 行高跟随表高
+
+// 尺寸适配器按撑高前的表高缓存行高，收缩切换不触发重载时行高停在原高，
+// cell 只有原高、表下方留黑。撑高过的表上，等于原高的行高改回当前表高。
+static CGFloat DKFeedRowHeightAdjusted(UITableView *tableView, CGFloat height) {
+    Class cls = DKVideoFeedTableClass();
+    if (!cls || ![tableView isKindOfClass:cls]) return height;
+    NSNumber *original = DKVideoFeedTableOriginalHeight(tableView);
+    if (!original) return height;
+    CGFloat tableHeight = CGRectGetHeight(tableView.bounds);
+    if (fabs(height - original.doubleValue) <= kDKFeedTolerance
+        && fabs(tableHeight - original.doubleValue) > kDKFeedTolerance) {
+        return tableHeight;
+    }
+    return height;
+}
+
+static CGFloat (*gOrigHeightForRow)(id, SEL, UITableView *, NSIndexPath *);
+static CGFloat DKHeightForRow(id self, SEL _cmd, UITableView *tableView, NSIndexPath *indexPath) {
+    return DKFeedRowHeightAdjusted(tableView, gOrigHeightForRow(self, _cmd, tableView, indexPath));
+}
+
+static double (*gOrigCellHeightAtIndex)(id, SEL, long long);
+static double DKCellHeightAtIndex(id self, SEL _cmd, long long index) {
+    double height = gOrigCellHeightAtIndex(self, _cmd, index);
+    UITableView *table = nil;
+    @try { table = [self valueForKey:@"tableView"]; } @catch (NSException *e) {}
+    if (![table isKindOfClass:UITableView.class]) return height;
+    return DKFeedRowHeightAdjusted(table, height);
+}
+
+%ctor {
+    Class proxy = NSClassFromString(@"BSTTableViewDelegateOptProxy");
+    Method m1 = proxy ? class_getInstanceMethod(proxy, @selector(tableView:heightForRowAtIndexPath:)) : NULL;
+    if (m1) {
+        gOrigHeightForRow = (CGFloat (*)(id, SEL, UITableView *, NSIndexPath *))method_getImplementation(m1);
+        method_setImplementation(m1, (IMP)DKHeightForRow);
+    }
+    Class vc = NSClassFromString(@"AWEFeedTableViewController");
+    Method m2 = vc ? class_getInstanceMethod(vc, @selector(cellHeightAtIndex:)) : NULL;
+    if (m2) {
+        gOrigCellHeightAtIndex = (double (*)(id, SEL, long long))method_getImplementation(m2);
+        method_setImplementation(m2, (IMP)DKCellHeightAtIndex);
+    }
 }
