@@ -54,6 +54,19 @@
 #import <math.h>
 #import <objc/runtime.h>
 
+// 编译期接口声明（仅供本文件内的 %hook 用）：这四个类是抖音运行时类，
+// 没有头文件声明，Logos 只会生成 @class 前向声明，self.backgroundColor /
+// self.subviews 在前向声明上编不过。声明成 UIView 子类只影响编译期类型，
+// 运行时 hook 绑的是 NSClassFromString 找到的真类；类不存在时 %ctor 里不安装。
+@interface AWEBaseListSectionBackgroundView : UIView
+@end
+@interface AWEListKitTabContentCollectionView : UIView
+@end
+@interface DKCommentBlurLabel : UIView
+@end
+@interface DKCommentBlurFooter : UIView
+@end
+
 // 依赖的抖音类名集中在此，抖音改名时只改这里。
 static NSString *const kDKInnerControllerClass =
     @"AWECommentPanelContainerSwiftImpl.CommentContainerInnerViewController";
@@ -976,13 +989,142 @@ static void DKTrackEmoticonBar(UIView *bar) API_AVAILABLE(ios(26.0)) {
 
 - (void)layoutSubviews {
     %orig;
+    // 经典毛玻璃（上游 DYYY 3.0.2 对齐）：列表背景每布局清一次，开关关时协调器内部门控为空操作。
+    // 以前这行被液态玻璃开关 gate 住——只开经典毛玻璃时永远走不到，列表一重绘就把模糊层盖住。
+    [DKXSCommentBlurCoordinator layoutListView:self];
+    if ([[NSUserDefaults standardUserDefaults] boolForKey:@"DKXSEnableCommentBlur"]) {
+        // 清掉列表自身同级的不透明填充块（如底部黑块）。
+        UIView *magicSuper = self.superview;
+        for (UIView *sib in magicSuper.subviews) {
+            if ([sib isMemberOfClass:[UIView class]]) {
+                UIColor *sbg = sib.backgroundColor;
+                if (sbg && CGColorGetAlpha(sbg.CGColor) >= 0.99) {
+                    sib.backgroundColor = [UIColor clearColor];
+                }
+            }
+        }
+        // 开启评论区毛玻璃后滚动区域填满底部（上游 3.0.2）：列表铺满父视图，
+        // 底部 inset 让出输入栏高度，避免最后一行被输入栏压住。
+        CGRect targetFrame = magicSuper.bounds;
+        if (magicSuper && !CGSizeEqualToSize(targetFrame.size, CGSizeZero)
+            && !CGRectEqualToRect(self.frame, targetFrame)) {
+            self.frame = targetFrame;
+        }
+        UIEdgeInsets inset = self.contentInset;
+        if (fabs(inset.bottom - 166.0) > 0.5) {
+            inset.bottom = 166.0;
+            self.contentInset = inset;
+            self.scrollIndicatorInsets = inset;
+        }
+    }
     if (!DKCommentGlassEnabled()) return;
     Class foldClass = DKFoldDisplayClass();
     if (!foldClass) return;
     DKSyncFoldRowsIn(self, foldClass, 0);
-    // 第 4 批合并段 4-B2（评论列表布局驱动）：在原有调用之后追加一行；开关关时协调器内部门控为空操作。
-    {
-        [DKXSCommentBlurCoordinator layoutListView:self];
+}
+
+%end
+
+%end
+
+// 经典毛玻璃（上游 DYYY 3.0.2 对齐）：清掉盖住模糊层的不透明层，复用也保持。
+// 四组都只在 DKXSEnableCommentBlur 开时清底色，关时原样放行；类不存在时 %ctor 里不安装。
+// 不碰 iOS 26 液态玻璃 API，所以不进 DKGlassOSAvailable() 门。
+%group DKCommentBlurSectionHook
+
+%hook AWEBaseListSectionBackgroundView
+
+- (void)layoutSubviews {
+    %orig;
+    if ([[NSUserDefaults standardUserDefaults] boolForKey:@"DKXSEnableCommentBlur"]) {
+        self.backgroundColor = [UIColor clearColor];
+    }
+}
+
+%end
+
+%end
+
+%group DKCommentBlurTabContentHook
+
+%hook AWEListKitTabContentCollectionView
+
+- (void)layoutSubviews {
+    %orig;
+    if ([[NSUserDefaults standardUserDefaults] boolForKey:@"DKXSEnableCommentBlur"]) {
+        self.backgroundColor = [UIColor clearColor];
+        for (UIView *sub in self.subviews) {
+            UIColor *bg = sub.backgroundColor;
+            if ([sub isMemberOfClass:[UIView class]] && bg && CGColorGetAlpha(bg.CGColor) >= 0.99) {
+                sub.backgroundColor = [UIColor clearColor];
+            }
+        }
+    }
+}
+
+%end
+
+%end
+
+// 评论区黑底 label（用户名/时间/回复）：先让它按原样设、再清掉，并把 opaque 关掉
+// （opaque 的层配透明底会渲染成黑块）。上游 3.0.2 三件套：layoutSubviews 清底 +
+// setBackgroundColor: 写入拦截 + setOpaque: 强制 NO。
+%group DKCommentBlurLabelHook
+
+%hook DKCommentBlurLabel
+
+- (void)layoutSubviews {
+    %orig;
+    if ([[NSUserDefaults standardUserDefaults] boolForKey:@"DKXSEnableCommentBlur"]) {
+        UIView *v = (UIView *)self;
+        UIColor *bg = v.backgroundColor;
+        if (bg && CGColorGetAlpha(bg.CGColor) > 0.01) v.backgroundColor = [UIColor clearColor];
+        if (v.opaque || v.layer.opaque) {
+            v.opaque = NO;
+            v.layer.opaque = NO;
+            [v setNeedsDisplay];
+        }
+    }
+}
+
+- (void)setBackgroundColor:(UIColor *)color {
+    %orig(color);
+    if ([[NSUserDefaults standardUserDefaults] boolForKey:@"DKXSEnableCommentBlur"]
+        && color && CGColorGetAlpha(color.CGColor) > 0.01) {
+        %orig([UIColor clearColor]);
+        ((UIView *)self).opaque = NO;
+    }
+}
+
+- (void)setOpaque:(BOOL)opaque {
+    %orig([[NSUserDefaults standardUserDefaults] boolForKey:@"DKXSEnableCommentBlur"] ? NO : opaque);
+}
+
+%end
+
+%end
+
+// 「展开X条回复」footer 按钮的 UIButtonLabel 有黑底，清掉；footer 内不透明填充一并清。
+%group DKCommentBlurFooterHook
+
+%hook DKCommentBlurFooter
+
+- (void)layoutSubviews {
+    %orig;
+    if ([[NSUserDefaults standardUserDefaults] boolForKey:@"DKXSEnableCommentBlur"]) {
+        for (UIView *sub in ((UIView *)self).subviews) {
+            if ([sub isKindOfClass:[UIButton class]]) {
+                UILabel *tl = ((UIButton *)sub).titleLabel;
+                tl.backgroundColor = [UIColor clearColor];
+                tl.layer.backgroundColor = [UIColor clearColor].CGColor;
+            }
+            CGColorRef lbg = sub.layer.backgroundColor;
+            if ((sub.backgroundColor && CGColorGetAlpha(sub.backgroundColor.CGColor) >= 0.99)
+                || (lbg && CGColorGetAlpha(lbg) >= 0.99)) {
+                sub.backgroundColor = [UIColor clearColor];
+                sub.layer.backgroundColor = [UIColor clearColor].CGColor;
+            }
+        }
     }
 }
 
@@ -1089,5 +1231,22 @@ static void DKTrackEmoticonBar(UIView *bar) API_AVAILABLE(ios(26.0)) {
         if ([abTest respondsToSelector:@selector(enableCommentRenderingOptimize:)]) {
             %init(DKCommentRenderOptimizeHook);
         }
+    }
+
+    // 经典毛玻璃（上游 DYYY 3.0.2 对齐）：以下四组只清不透明底色，不碰 iOS 26 液态玻璃 API，
+    // 所以不进上面的 DKGlassOSAvailable() 门；类不存在时不安装。
+    if (NSClassFromString(@"AWEBaseListSectionBackgroundView")) {
+        %init(DKCommentBlurSectionHook);
+    }
+    if (NSClassFromString(@"AWEListKitTabContentCollectionView")) {
+        %init(DKCommentBlurTabContentHook);
+    }
+    Class commentLabelClass = NSClassFromString(@"AWECommentSwiftBizUI.CommentInteractionBaseLabel");
+    if (commentLabelClass) {
+        %init(DKCommentBlurLabelHook, DKCommentBlurLabel = commentLabelClass);
+    }
+    Class commentFooterClass = NSClassFromString(@"AWECommentPanelListSwiftImpl.CommentBaseFooterView");
+    if (commentFooterClass) {
+        %init(DKCommentBlurFooterHook, DKCommentBlurFooter = commentFooterClass);
     }
 }
