@@ -36,6 +36,9 @@ NSString *DKVideoPadFeedTableStats(void);
 /// HUD 钉位与视频表修正的会话累计统计；首页和详情控制器布局分别报告调用与补正次数。
 NSString *DKVideoFeedTableStats(void);
 
+// 收缩/展开切换后立即把所有视频表撑高或还原，不等下一次布局。
+void DKVideoFeedTableRefreshAll(void);
+
 #ifdef __cplusplus
 }
 #endif
