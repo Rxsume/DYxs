@@ -150,6 +150,9 @@ void DKTabBarCollapseDetach(void) {
     if (!hidden) {
         DKGlassTabBarPlatterDidShow(self);
         DKVideoFeedTableRefreshAll();
+    } else {
+        // 圆键被系统隐藏 = 展开开始，同样要把表还原并触发重算。
+        DKVideoFeedTableRefreshAll();
     }
 }
 
