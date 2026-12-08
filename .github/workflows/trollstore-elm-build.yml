@@ -1,0 +1,64 @@
+name: build ElmTroll dylib
+
+# Root-level wrapper: GitHub only discovers workflows in the repo-root
+# .github/workflows/, so the copy under trollstore-elm/.github/workflows/
+# never triggers on its own. This workflow builds the plugin that lives in
+# the trollstore-elm/ subdirectory (ElmTroll v0.2.0, auto-task edition).
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'trollstore-elm/**'
+      - '.github/workflows/trollstore-elm-build.yml'
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-14
+    env:
+      THEOS_LOGOS_REV: a62370066a97e36d59b200a9fa10c5091f5e8972
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Resolve ElmTroll version
+        id: package
+        run: |
+          version=$(awk -F': *' '$1 == "Version" { print $2; exit }' trollstore-elm/control)
+          if [ -z "$version" ]; then
+            echo "Unable to read Version from trollstore-elm/control" >&2
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Resolve Theos cache key
+        run: |
+          theos_head=$(git ls-remote https://github.com/roothide/theos HEAD | cut -f 1)
+          sdks_head=$(git ls-remote https://github.com/theos/sdks HEAD | cut -f 1)
+          echo "THEOS_CACHE_KEY=${{ runner.os }}-${theos_head}-${sdks_head}-logos-${THEOS_LOGOS_REV}" >> "$GITHUB_ENV"
+
+      - name: Cache ElmTroll Theos toolchain
+        uses: actions/cache@v4
+        with:
+          path: ${{ github.workspace }}/theos
+          key: ${{ env.THEOS_CACHE_KEY }}
+
+      - name: Setup ElmTroll Theos toolchain
+        run: bash trollstore-elm/.github/scripts/setup-theos.sh
+
+      - name: Build ElmTroll dylib
+        working-directory: trollstore-elm
+        run: bash .github/scripts/build-dylib.sh
+
+      - name: Upload ElmTroll artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ElmTroll-${{ steps.package.outputs.version }}-${{ github.run_number }}
+          path: trollstore-elm/packages/ElmTroll.dylib
