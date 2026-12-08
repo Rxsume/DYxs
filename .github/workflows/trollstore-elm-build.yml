@@ -19,7 +19,7 @@ permissions:
 
 jobs:
   build:
-    runs-on: macos-14
+    runs-on: macos-26
     env:
       THEOS_LOGOS_REV: a62370066a97e36d59b200a9fa10c5091f5e8972
 
