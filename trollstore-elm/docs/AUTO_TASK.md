@@ -1,8 +1,29 @@
-# 自动任务版（v0.2.0）设计与限制
+# 自动任务版（v0.2.1）设计与限制
 
-- 日期：2026-12-08
-- 状态：**离线完成，未真机验证**。仓库 Rxsume/trollstore-elm 仍 404，
-  未推送、未触发 CI。本地 Linux VM 无 iOS SDK，无法编译，以 CI 为准。
+- 日期：2026-12-09
+- 状态：**v0.2.0 已真机验证（注入成功、autoTask=YES），但匹配失效；
+  v0.2.1 离线完成，未真机验证。**代码在 Rxsume/DYxs 的
+  `trollstore-elm/` 子目录（PR #145 已合并，CI 已出 ElmTroll.dylib
+  0.2.0）。本地 Linux VM 无 iOS SDK，无法编译，以 CI 为准。
+
+## 0. v0.2.1 修复：匹配失效（2026-12-09 真机）
+
+- 现象：注入成功、autoTask=YES、webview-attached 正常，但
+  page-finished 全是 matched=NO；用户截图证明幸运星任务页已打开，
+  活动页 URL 一次都没出现在日志里。08:32 点悬浮活动进的是
+  tb.ele.me/wow/alsc/mod/ 容器页，同样 matched=NO。
+- 根因（最可能）：活动页在已加载的 mod 容器 webview 内经 SPA 路由
+  切入，`loading` 不再翻转；v0.2.0 只在 KVO "loading" 变 NO 时检查
+  一次 URL，路由切换全程无事件，探针/自动任务永不触发。次要可能：
+  活动页在 iframe 内（顶层 URL 不变），同样无加载事件。
+- 修复：KVO "URL"（SPA 路由）+ 每 5 秒复查已挂 webview 当前 URL +
+  ele.me 页内 location.href 复核（容器/iframe 内页）；匹配关键词补
+  "alsc"（日志里出现的容器页，仅探针用，自动任务仍只认
+  engage-hub）；control 与 tweak 版本升 0.2.1。
+- 验证看点：日志出现 `url-changed matched=YES` / `url-sweep
+  matched=YES` / `sweep-href href=...engage-hub...` 任一即证明触发面
+  已通；若仍全是 matched=NO 且无 `sweep-href` 行，说明活动页不在
+  WKWebView 里，需另找容器形态。
 
 ## 1. 目标与形态
 
@@ -78,8 +99,9 @@ Bundle ID `com.taobao.taobao4iphone`，最低 iOS 15.0）。闪购活动页
 ## 4. 真机验证清单（按顺序，每项以日志为准）
 
 - [ ] 注入不闪退，活动页正常加载
-- [ ] `injected version=0.2.0 ... autoTask=NO`（默认只读模式）
-- [ ] `page-finished matched=YES url=...engage-hub...`
+- [ ] `injected version=0.2.1 ... autoTask=NO`（默认只读模式）
+- [ ] `page-finished matched=YES url=...engage-hub...`（或 v0.2.1 的
+      `url-changed` / `url-sweep` / `sweep-href` 任一命中）
 - [ ] `js-probe result=mtop-ready`
 - [ ] 开 `ElmTrollAutoTask` + 填定位后：`auto-task start`、
       `auto-task mtop-ready`
@@ -113,11 +135,13 @@ Bundle ID `com.taobao.taobao4iphone`，最低 iOS 15.0）。闪购活动页
    预期不受影响，但若页面中途刷新，轮次会在原地结束（日志里只有
    部分任务行）。
 
-## 6. 文件对照（v0.1.0 → v0.2.0）
+## 6. 文件对照（v0.1.0 → v0.2.0 → v0.2.1）
 
 | 文件 | 改动 |
 |---|---|
-| `control` | Version 0.1.0 → 0.2.0 |
+| `control` | Version 0.1.0 → 0.2.0 → 0.2.1 |
+| `src/Tweak.xm`（v0.2.1） | KVO "URL" + 5 秒复查 + 页内 href 复核；匹配关键词补 "alsc"；版本 0.2.1 |
+| `README.md` / `INSTALL.md`（v0.2.1） | 验证说明补 url-changed / url-sweep / sweep-href；仓库改为 DYxs 子目录 |
 | `ElmTroll.plist` | 注入过滤加 `com.taobao.taobao4iphone`（保留 `me.ele`） |
 | `src/Tweak.xm` | 自动任务开关/偏好、engage-hub 识别、停止锁、每日一轮、JS 注入、elmTroll 消息 handler；只读探针原样保留 |
 | `src/elm_auto_task.js` | 新增：自动任务 JS（签到 + THIRD-only + 即领 + 停止条件） |

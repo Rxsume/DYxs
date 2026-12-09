@@ -1,4 +1,11 @@
-# ElmTroll —— 淘宝闪购巨魔插件（v0.2.0 自动任务版）
+# ElmTroll —— 淘宝闪购巨魔插件（v0.2.1 自动任务版）
+
+v0.2.1（2026-12-09）：修真机匹配失效。v0.2.0 只在页面加载完成时检查
+一次 URL，活动页在已加载的 tb.ele.me/wow/alsc/mod/ 容器内经 SPA 路由
+切入时 loading 不翻转，活动页 URL 从不出现在日志里。v0.2.1 加 KVO
+"URL" 监听 + 每 5 秒复查已挂 webview 当前 URL + ele.me 页内
+location.href 复核；匹配关键词补 "alsc"（容器页，仅探针用，自动
+任务仍只认 engage-hub）。
 
 iOS 16.6 + 巨魔（TrollStore）环境下的淘宝闪购自动化插件。
 方案背景见 `~/workspace/x5sec_solver/docs/trollstore_plugin_plan.md`；
@@ -33,8 +40,9 @@ App，在真 App 会话里调页面自带 `lib.mtop` 做签到 + 任务，不走
 `ElmTrollAlertEnabled` / `ElmTrollAutoTask` / `ElmTrollMaxTasks` /
 `ElmTrollLat` / `ElmTrollLng`（定位，自动任务要求非零，见 INSTALL.md）。
 
-日志写 App 沙盒 `Documents/elm_troll.log`（四行标准：injected /
-webview-attached / page-finished matched / js-probe，另加 auto-task
+日志写 App 沙盒 `Documents/elm_troll.log`（标准行：injected /
+webview-attached / page-finished matched / url-changed matched /
+url-sweep matched / sweep-href / js-probe，另加 auto-task
 进度行）。**日志只记任务 ID、数量、ret 码，不记任何 Cookie / token /
 票据值；代码里也没有这些值。**
 
@@ -43,7 +51,7 @@ webview-attached / page-finished matched / js-probe，另加 auto-task
 ```
 trollstore-elm/
 ├── Makefile                  # Theos 工程（make dylib 出 packages/ElmTroll.dylib）
-├── control                   # 版本号来源（0.2.0）
+├── control                   # 版本号来源（0.2.1）
 ├── ElmTroll.plist            # 注入过滤（me.ele + com.taobao.taobao4iphone）
 ├── src/Tweak.xm              # 插件本体（WebView 监听 + 日志 + 探针 + 自动任务注入）
 ├── src/elm_auto_task.js      # 自动任务 JS（唯一可读源文件，页面上下文里运行）
@@ -58,7 +66,7 @@ trollstore-elm/
 
 ## 构建
 
-- **GitHub Actions（推荐）**：推到仓库后 `build ElmTroll dylib` workflow 自动构建，产物在 run 的 Artifacts 里（`ElmTroll-0.2.0-<run>`）。也可手动 `workflow_dispatch` 触发。
+- **GitHub Actions（推荐）**：推到仓库后 `build ElmTroll dylib` workflow 自动构建，产物在 run 的 Artifacts 里（`ElmTroll-0.2.1-<run>`）。也可手动 `workflow_dispatch` 触发。
 - 本地：macOS + Theos 环境下 `make dylib`。
 - 本地 Linux VM 无 iOS SDK，**无法本地编译**，以 CI 构建为准。
 - 改完 `src/elm_auto_task.js` 后先跑 `python3 tools/embed_js.py`
@@ -76,10 +84,12 @@ trollstore-elm/
 
 ## 下一步
 
-1. 建 GitHub 仓库（仓库名/归属待用户确认，当前仍未建，Rxsume/trollstore-elm
-   仍 404）→ 推代码 → CI 出第一包 dylib（0.2.0）。
+1. 仓库已通：代码在 Rxsume/DYxs 的 `trollstore-elm/` 子目录（PR #145
+   已合并，CI `build ElmTroll dylib` 出包）。v0.2.1 同样走浏览器开
+   PR #146 → 合并 → CI 出 dylib。
 2. 用户真机验证：注入不闪退、活动页识别、js-probe=mtop-ready
-   （只读探针通过标准）。
+   （只读探针通过标准；v0.2.1 预期日志里出现 `url-changed` /
+   `url-sweep` / `sweep-href` 行）。
 3. 通过后开自动任务单轮验证：看 `elm_troll.log` 里的 auto-task 行，
    按 `docs/AUTO_TASK.md` 的验证清单逐项核对（querytask 形态、
    trigger/callback 接受、即领结果、停止锁）。
