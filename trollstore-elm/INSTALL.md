@@ -1,4 +1,4 @@
-# ElmTroll v0.2.0 注入与安装说明（手机操作）
+# ElmTroll v0.2.1 注入与安装说明（手机操作）
 
 适用：iPhone iOS 16.6 + 巨魔（TrollStore）。全程在手机上完成，电脑只用于传文件（可选）。
 目标 App 是**淘宝**（闪购活动页在淘宝 App 内），不是饿了么 App。
@@ -22,7 +22,9 @@
 ## 2. 拿到插件 dylib
 
 - 从 GitHub Actions 构建产物（artifact）下载 `ElmTroll.dylib`，传到手机（隔空投送 / 文件 App / Filza 导入均可）。
-- 仓库未建好前没有 CI 产物：等 Rxsume/trollstore-elm 建好并推代码后才有。
+- 代码在 Rxsume/DYxs 的 `trollstore-elm/` 子目录（PR #145 已合并，
+  CI `build ElmTroll dylib` 出包）；v0.2.1 同样走浏览器开 PR → 合并
+  → CI 出包。
 
 ## 3. 注入并改共存副本（ESign，推荐手机操作）
 
@@ -52,9 +54,11 @@
    `/var/mobile/Containers/Data/Application/<副本UUID>/Documents/elm_troll.log`，
    在 Filza 里按 App 找「淘宝·闪购」）。
 4. 日志应包含：
-   - `injected version=0.2.0 ... autoTask=NO`（插件加载成功）
+   - `injected version=0.2.1 ... autoTask=NO`（插件加载成功）
    - `webview-attached ...`（WebView 已挂监听）
-   - `page-finished matched=YES url=...engage-hub...`（识别到活动页）
+   - `page-finished matched=YES url=...engage-hub...`（识别到活动页；
+     v0.2.1 起 SPA 路由切入时还会出现 `url-changed matched=YES` /
+     `url-sweep matched=YES`，容器内页另有 `sweep-href` 行）
    - `js-probe result=mtop-ready`（页面 mtop 就绪，JS 注入通道通）
 5. 把日志截图/文件回传。出现闪退、活动页白屏、或日志无 `injected` 行，也截图回传（带上淘宝版本号）。
 
@@ -107,7 +111,7 @@
 - **装不上/闪退**：多半是 IPA 未解密或 dylib 架构不对。确认 IPA 是
   10.69.16 解密版、dylib 是 CI 产物（arm64/arm64e）。
 - **日志没有 injected**：dylib 没注入成功，检查 ESign 注入步骤是否选对文件。
-- **page-finished 全是 matched=NO**：活动页 URL 形态变了，把日志里的真实 URL 回传，我改匹配关键词。
+- **page-finished 全是 matched=NO**：活动页 URL 形态变了，把日志里的真实 URL 回传，我改匹配关键词。v0.2.1 已修一类：活动页在已加载的容器内经 SPA 路由切入（loading 不翻转），靠 URL 监听 + 5 秒复查 + 页内 href 复核发现；若 v0.2.1 日志里仍无 `url-changed` / `sweep-href` 行，说明活动页不在 WKWebView 里，回传日志再定。
 - **js-probe 是 no-mtop**：页面结构变了或探针时机太早，回传日志再调。
 - **auto-task skipped: stop-lock active**：当日已因风控停过一轮，
   删 `elm_troll_stop.lock` 才能再跑（建议先等衰减）。
