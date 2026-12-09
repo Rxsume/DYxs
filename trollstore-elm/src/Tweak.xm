@@ -1,5 +1,14 @@
 //
-//  ElmTroll v0.2.0 —— 自动任务版（目标：淘宝 App 内 engage-hub 页）
+//  ElmTroll v0.2.1 —— 自动任务版（目标：淘宝 App 内 engage-hub 页）
+//
+//  v0.2.1 修复（2026-12-09 真机验证）：
+//    v0.2.0 只在 KVO "loading" 变 NO 时检查一次 URL。实测活动页在
+//    已加载的 tb.ele.me/wow/alsc/mod/ 容器内经 SPA 路由切入，loading
+//    不再翻转，活动页 URL 从未出现在日志里，探针/自动任务全程不触发。
+//    v0.2.1 加宽触发面：KVO "URL"（SPA 路由）+ 每 5 秒复查已挂
+//    webview 当前 URL + ele.me 页内 location.href 复核（容器/iframe
+//    内页）；匹配关键词补 "alsc"（日志里出现的容器页，仅探针用，
+//    自动任务仍只认 engage-hub）。
 //
 //  两种模式（偏好控制，默认只读探针）：
 //    A. 只读探针（默认，v0.1.0 行为不变）：hook WKWebView init，KVO 监听
@@ -27,10 +36,11 @@
 //      与青龙 ELM_LAT / ELM_LNG 用同一组值即可）
 //
 //  文件（全部在宿主 App 沙盒 Documents/ 下，Filza 可见）：
-//    elm_troll.log        日志（四行标准：injected / webview-attached /
-//                         page-finished matched / js-probe，另加 auto-task
-//                         进度行；只记任务 ID、数量、ret 码，不记任何
-//                         Cookie / token / 票据值）
+//    elm_troll.log        日志（标准行：injected / webview-attached /
+//                         page-finished matched / url-changed matched /
+//                         url-sweep matched / sweep-href / js-probe，
+//                         另加 auto-task 进度行；只记任务 ID、数量、
+//                         ret 码，不记任何 Cookie / token / 票据值）
 //    elm_troll_stop.lock  当日停止锁（遇停轮码或 405x2 时写，含日期与原因；
 //                         删掉它可解除当日的停轮锁定）
 //    elm_troll_last_run   当日已跑标记（每天最多 1 轮；删掉它可再跑一轮）
@@ -46,7 +56,7 @@
 #import "elm_auto_task_js.h"
 
 #ifndef ELMTROLL_VERSION
-#define ELMTROLL_VERSION @"0.2.0"
+#define ELMTROLL_VERSION @"0.2.1"
 #endif
 
 #pragma mark - 偏好
@@ -168,7 +178,10 @@ static BOOL ElmTrollIsActivityURL(NSURL *url) {
     if (!url) return NO;
     NSString *absolute = url.absoluteString.lowercaseString;
     if (![absolute containsString:@"ele.me"]) return NO;
-    for (NSString *keyword in @[@"engage-hub", @"waimai-guide", @"lucky", @"growth", @"task"]) {
+    // "alsc" 是 2026-12-09 真机日志里出现的活动容器页
+    //（tb.ele.me/wow/alsc/mod/）：仅用于触发只读探针，自动任务仍只认
+    // engage-hub（见 ElmTrollIsEngageHubURL）。
+    for (NSString *keyword in @[@"engage-hub", @"waimai-guide", @"lucky", @"growth", @"task", @"alsc"]) {
         if ([absolute containsString:keyword]) return YES;
     }
     return NO;
@@ -217,6 +230,8 @@ static void ElmTrollShowAlert(NSString *message) {
 @interface ElmTrollWebViewObserver : NSObject <WKScriptMessageHandler>
 @property (nonatomic, weak) WKWebView *webView;
 @property (nonatomic, strong) NSString *autoTaskURL; // 已启动自动任务的页面 URL（防重复注入）
+@property (nonatomic, strong) NSString *lastSeenURL; // 上次记录过的顶层 URL（复查去重）
+@property (nonatomic, strong) NSString *lastProbedURL; // 上次跑过探针的 URL（探针去重）
 @end
 
 @implementation ElmTrollWebViewObserver
@@ -225,16 +240,32 @@ static void ElmTrollShowAlert(NSString *message) {
                       ofObject:(id)object
                         change:(NSDictionary<NSKeyValueChangeKey, id> *)change
                        context:(void *)context {
-    if (![keyPath isEqualToString:@"loading"]) return;
     WKWebView *webView = (WKWebView *)object;
-    if (webView.isLoading) return;
+    if ([keyPath isEqualToString:@"loading"]) {
+        if (webView.isLoading) return;
+        [self checkURL:webView.URL inWebView:webView reason:@"page-finished"];
+    } else if ([keyPath isEqualToString:@"URL"]) {
+        // v0.2.1：SPA 路由（pushState/hash）只改 URL 不触发 loading，
+        // 靠 URL 变化发现活动页切入。
+        [self checkURL:webView.URL inWebView:webView reason:@"url-changed"];
+    }
+}
 
-    NSURL *url = webView.URL;
+// 完整检查：记日志 +（命中时）探针 + 自动任务门。同一 URL 只探针一次。
+- (void)checkURL:(NSURL *)url inWebView:(WKWebView *)webView reason:(NSString *)reason {
     if (!url) return;
+    NSString *absolute = url.absoluteString;
     BOOL matched = ElmTrollIsActivityURL(url);
-    ElmTrollLog(@"page-finished matched=%@ url=%@", matched ? @"YES" : @"NO", url.absoluteString);
+    ElmTrollLog(@"%@ matched=%@ url=%@", reason, matched ? @"YES" : @"NO", absolute);
+    self.lastSeenURL = absolute;
     if (!matched) return;
+    if (webView.isLoading) return; // 还在加载，等 page-finished 再探针/注入
+    if ([self.lastProbedURL isEqualToString:absolute]) return;
+    self.lastProbedURL = absolute;
+    [self probeAndMaybeStartAutoTaskForWebView:webView url:url];
+}
 
+- (void)probeAndMaybeStartAutoTaskForWebView:(WKWebView *)webView url:(NSURL *)url {
     // 只读 JS 探针：仅检查页面 lib.mtop 是否就绪，不调用任何接口、不发请求
     [webView evaluateJavaScript:@"(window.lib && window.lib.mtop) ? 'mtop-ready' : 'no-mtop'"
               completionHandler:^(id result, NSError *error) {
@@ -338,6 +369,49 @@ static NSMutableSet<NSValue *> *ElmTrollMessagedControllers(void) {
     return set;
 }
 
+// v0.2.1：5 秒复查。补两类 loading 不动的情况：
+//   1. SPA 路由切入后顶层 URL 变了但无加载事件；
+//   2. 容器/iframe 内页：顶层 URL 不变，用页面内 location.href 再核一次。
+// 复查只在 URL 变化或命中时记日志，避免刷屏；JS href 复核只对 ele.me 页做。
+static void ElmTrollStartSweepTimer(void) {
+    static dispatch_once_t onceToken;
+    dispatch_once(&onceToken, ^{
+        dispatch_queue_t queue = dispatch_get_main_queue();
+        dispatch_source_t timer = dispatch_source_create(DISPATCH_SOURCE_TYPE_TIMER, 0, 0, queue);
+        dispatch_source_set_timer(timer, dispatch_time(DISPATCH_TIME_NOW, 5 * NSEC_PER_SEC),
+                                  5 * NSEC_PER_SEC, NSEC_PER_SEC);
+        dispatch_source_set_event_handler(timer, ^{
+            if (!ElmTrollIsEnabled()) return;
+            for (ElmTrollWebViewObserver *observer in ElmTrollObservers()) {
+                WKWebView *webView = observer.webView;
+                if (!webView) continue;
+                NSURL *url = webView.URL;
+                if (!url) continue;
+                if (![observer.lastSeenURL isEqualToString:url.absoluteString]) {
+                    [observer checkURL:url inWebView:webView reason:@"url-sweep"];
+                }
+                if (!url.host || ![url.host containsString:@"ele.me"]) continue;
+                [webView evaluateJavaScript:@"(function(){try{return location.href+'|'+((window.lib&&window.lib.mtop)?'mtop-ready':'no-mtop')}catch(e){return ''}})()"
+                          completionHandler:^(id result, NSError *error) {
+                    if (![result isKindOfClass:[NSString class]]) return;
+                    NSString *s = (NSString *)result;
+                    if (!s.length) return;
+                    NSArray *parts = [s componentsSeparatedByString:@"|"];
+                    NSString *href = parts.count > 0 ? parts[0] : @"";
+                    NSString *mtop = parts.count > 1 ? parts[1] : @"?";
+                    if (!href.length || [href isEqualToString:url.absoluteString]) return;
+                    ElmTrollLog(@"sweep-href href=%@ mtop=%@", href, mtop);
+                    NSURL *hrefURL = [NSURL URLWithString:href];
+                    if (hrefURL && ElmTrollIsActivityURL(hrefURL)) {
+                        [observer checkURL:hrefURL inWebView:webView reason:@"sweep-href"];
+                    }
+                }];
+            }
+        });
+        dispatch_resume(timer);
+    });
+}
+
 static void ElmTrollAttachObserver(WKWebView *webView) {
     for (ElmTrollWebViewObserver *existing in ElmTrollObservers()) {
         if (existing.webView == webView) return;
@@ -346,6 +420,8 @@ static void ElmTrollAttachObserver(WKWebView *webView) {
     observer.webView = webView;
     [ElmTrollObservers() addObject:observer];
     [webView addObserver:observer forKeyPath:@"loading" options:NSKeyValueObservingOptionNew context:nil];
+    [webView addObserver:observer forKeyPath:@"URL" options:NSKeyValueObservingOptionNew context:nil];
+    ElmTrollStartSweepTimer();
     // 自动任务进度回传通道：同一 controller 只注册一次
     WKUserContentController *controller = webView.configuration.userContentController;
     if (controller) {
