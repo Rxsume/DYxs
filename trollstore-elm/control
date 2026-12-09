@@ -1,6 +1,6 @@
 Package: com.elm.troll
 Name: ElmTroll
-Version: 0.2.1
+Version: 0.2.2
 Architecture: iphoneos-arm64
 Description: 淘宝闪购巨魔插件（自动任务版：engage-hub 页 THIRD 任务 + 即领，默认只读探针）
 Maintainer: Rxsume
