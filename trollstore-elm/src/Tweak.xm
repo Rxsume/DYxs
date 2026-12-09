@@ -1,5 +1,15 @@
 //
-//  ElmTroll v0.2.1 —— 自动任务版（目标：淘宝 App 内 engage-hub 页）
+//  ElmTroll v0.2.2 —— 自动任务版（目标：淘宝 App 内 engage-hub 页）
+//
+//  v0.2.2 修复（2026-12-09 真机验证）：
+//    v0.2.1 的探针已通（url-changed matched=YES、js-probe mtop-ready），
+//    但自动任务一次没启动：真机进的是 tb.ele.me/wow/alsc/mod/ 容器页
+//    （bizscene=interact_center、missioncollectid=3112），URL 里没有
+//    "engage-hub"，ElmTrollIsEngageHubURL 门直接拦掉，且不记日志。
+//    v0.2.2 把自动任务门放宽：tb.ele.me + engage-hub，或 tb.ele.me +
+//    wow/alsc/mod + bizscene=interact_center（幸运星任务页实测形态）；
+//    非任务页的 alsc 容器页仍只探针不启动。另补一行 skipped 日志，
+//    下次门拦住时有据可查。
 //
 //  v0.2.1 修复（2026-12-09 真机验证）：
 //    v0.2.0 只在 KVO "loading" 变 NO 时检查一次 URL。实测活动页在
@@ -56,7 +66,7 @@
 #import "elm_auto_task_js.h"
 
 #ifndef ELMTROLL_VERSION
-#define ELMTROLL_VERSION @"0.2.1"
+#define ELMTROLL_VERSION @"0.2.2"
 #endif
 
 #pragma mark - 偏好
@@ -179,19 +189,27 @@ static BOOL ElmTrollIsActivityURL(NSURL *url) {
     NSString *absolute = url.absoluteString.lowercaseString;
     if (![absolute containsString:@"ele.me"]) return NO;
     // "alsc" 是 2026-12-09 真机日志里出现的活动容器页
-    //（tb.ele.me/wow/alsc/mod/）：仅用于触发只读探针，自动任务仍只认
-    // engage-hub（见 ElmTrollIsEngageHubURL）。
+    //（tb.ele.me/wow/alsc/mod/）：触发只读探针；其中 bizscene=
+    // interact_center 的任务页也可启动自动任务（见 ElmTrollIsEngageHubURL）。
     for (NSString *keyword in @[@"engage-hub", @"waimai-guide", @"lucky", @"growth", @"task", @"alsc"]) {
         if ([absolute containsString:keyword]) return YES;
     }
     return NO;
 }
 
-// 淘宝 App 内闪购活动页：tb.ele.me/app/TBTakeout/engage-hub/home
+// 淘宝 App 内闪购活动页：
+//   - tb.ele.me/app/TBTakeout/engage-hub/home（原形态），或
+//   - tb.ele.me/wow/alsc/mod/ + bizscene=interact_center（2026-12-09 真机
+//     实测形态：任务页在 alsc 容器内打开，missioncollectid=3112）。
+// 非任务页的 alsc 容器页（如帮助中心、客服页）没有 bizscene=interact_center，
+// 仍只探针不启动。
 static BOOL ElmTrollIsEngageHubURL(NSURL *url) {
     if (!url) return NO;
     NSString *absolute = url.absoluteString.lowercaseString;
-    return [absolute containsString:@"tb.ele.me"] && [absolute containsString:@"engage-hub"];
+    if (![absolute containsString:@"tb.ele.me"]) return NO;
+    if ([absolute containsString:@"engage-hub"]) return YES;
+    return [absolute containsString:@"wow/alsc/mod"] &&
+           [absolute containsString:@"bizscene=interact_center"];
 }
 
 #pragma mark - 弹窗（可选，默认关）
@@ -280,6 +298,8 @@ static void ElmTrollShowAlert(NSString *message) {
 
     if (ElmTrollIsEngageHubURL(url)) {
         [self maybeStartAutoTaskForWebView:webView url:url];
+    } else {
+        ElmTrollLog(@"auto-task skipped: not an engage-hub/task page");
     }
 }
 
