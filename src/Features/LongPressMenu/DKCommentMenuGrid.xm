@@ -1,19 +1,4 @@
-//
-//  DKCommentMenuGrid.xm
-//  长按菜单：评论长按菜单的宫格排列 —— 普通分区内按设置把菜单项排成每行 2–4 个。
-//
-//  实现：
-//   - 列表是 UICollectionViewFlowLayout：普通分区控制器按列返回格子尺寸，首列与末列各带 16pt 边距；
-//     分区最后一项补满本行剩余宽度，流式布局不会把不满的一行拉开或居中。
-//   - 每格仍是原生行 cell：配置时记下序号、项数与列数，布局后把行内卡片层（contentShapeLayer）
-//     改成该格在分区卡片里的那一块（外角圆角），隐藏行间分割线。
-//   - 每行 2 个：原生「图标在左、文字在右」排布不动；每行 3–4 个：图标与文字用 transform 移到格子中央，
-//     图标在上、文字在下（行内容由 Auto Layout 管，只叠加 transform）。
-//   - 「分享面板液态玻璃」开启时卡片层左右各让 3pt，玻璃按卡片层几何挂成一格一枚；
-//     本文件的布局钩子先于分享面板玻璃安装（源文件按路径排序，LongPressMenu 在 Share 之前），
-//     玻璃读到的是改过的卡片层。
-//   - 设置在下一次打开菜单时生效。
-//
+// DKCommentMenuGrid.xm — 评论长按菜单等宽宫格与格内内容排版。
 
 #import "DouyinHeaders.h"
 #import "DKGlassGuard.h"
@@ -24,24 +9,74 @@
 #import <objc/runtime.h>
 
 static NSString *const kDKCommentNormalSectionClass = @"AWECommentLongPressPanelSwiftImpl.CommentLongPressPanelNormalSectionController";
+static NSString *const kDKCommentNormalSectionModelClass = @"AWECommentLongPressPanelSwiftImpl.CommentLongPressPanelNormalSectionViewModel";
+static NSString *const kDKCommentCollectionModelClass = @"AWECommentLongPressPanelSwiftImpl.CommentLongPressPanelCollectionViewModel";
 static const CGFloat kDKCommentCardInset = 16.0;
 static const CGFloat kDKCommentCardRadius = 8.0;
 static const CGFloat kDKCommentTileHeight = 73.0;
 static const CGFloat kDKCommentTileTop = 12.0;
 static const CGFloat kDKCommentTileGap = 6.0;
-static const CGFloat kDKCommentTileFont = 13.0;
+static const CGFloat kDKCommentInlineGap = 12.0;
+static const CGFloat kDKCommentLabelInset = 4.0;
+static const CGFloat kDKCommentLabelMinScale = 0.75;
 static const CGFloat kDKCommentGlassGap = 3.0;
 
 static char kDKGridInfoKey;        // NSArray @[序号, 项数, 列数]
 static char kDKGridAdjustedKey;    // 本 cell 上改过的视图与层
-static char kDKGridFontKey;        // 文字原字体
+static char kDKGridLabelKey;       // 文字原排版
+
+@interface DKCommentGridLabelState : NSObject
+@property (nonatomic, weak) UILabel *label;
+@property (nonatomic, weak) NSLayoutConstraint *leading;
+@property (nonatomic, weak) NSLayoutConstraint *trailing;
+@property (nonatomic) CGFloat nativeLeading;
+@property (nonatomic) CGFloat nativeTrailing;
+@property (nonatomic) CGFloat appliedLeading;
+@property (nonatomic) CGFloat appliedTrailing;
+@property (nonatomic) NSInteger lines;
+@property (nonatomic) NSTextAlignment alignment;
+@property (nonatomic) NSLineBreakMode lineBreakMode;
+@property (nonatomic) BOOL adjustsFontSize;
+@property (nonatomic) CGFloat minimumScale;
+@end
+
+@implementation DKCommentGridLabelState
+@end
 
 @interface DKCommentGridSection : NSObject
 - (NSInteger)numberOfItems;
-- (UIViewController *)viewController;
 - (CGSize)sizeForItemAtIndex:(NSInteger)index model:(id)model collectionViewSize:(CGSize)size;
 - (void)configCell:(id)cell index:(NSInteger)index model:(id)model;
 @end
+
+@interface DKCommentGridListModel : AWEBaseListViewModel
+- (void)fetchListData;
+- (NSArray<AWEBaseListSectionViewModel *> *)sectionViewModelsArray;
+@end
+
+// 原生分区填充并完成菜单项过滤后，复用首个普通分区和各菜单项原模型。
+static void DKGridMergeSections(DKCommentGridListModel *list) {
+    NSArray<AWEBaseListSectionViewModel *> *sections = [list sectionViewModelsArray];
+    Class normalClass = NSClassFromString(kDKCommentNormalSectionModelClass);
+    NSMutableArray *result = [NSMutableArray arrayWithCapacity:sections.count];
+    NSMutableArray *items = [NSMutableArray array];
+    AWEBaseListSectionViewModel *first = nil;
+    for (AWEBaseListSectionViewModel *section in sections) {
+        if (![section isKindOfClass:normalClass]) {
+            [result addObject:section];
+            continue;
+        }
+        if (!first) {
+            first = section;
+            [result addObject:section];
+        }
+        NSArray *models = [section modelsArray];
+        if (models.count) [items addObjectsFromArray:models];
+    }
+    if (!first || result.count == sections.count) return;
+    [first replaceByModels:items animated:NO sync:YES];
+    [list replaceBySectionViewModels:result sync:YES];
+}
 
 #pragma mark - 几何
 
@@ -63,16 +98,13 @@ static BOOL DKGridSlotFrom(NSArray *info, DKGridSlot *slot) {
     return YES;
 }
 
-static CGFloat DKGridColumnWidth(CGFloat containerWidth, NSInteger columns) {
-    return floor((containerWidth - kDKCommentCardInset * 2.0) / columns);
-}
-
-// 格子在分区内的宽度：首列含左边距；末列或分区最后一项补满到右边距外。
 static CGFloat DKGridItemWidth(CGFloat containerWidth, DKGridSlot slot) {
-    CGFloat column = DKGridColumnWidth(containerWidth, slot.columns);
-    CGFloat left = kDKCommentCardInset + column * slot.column;
-    if (slot.column == slot.columns - 1 || slot.last) return containerWidth - left + (slot.column == 0 ? kDKCommentCardInset : 0.0);
-    return column + (slot.column == 0 ? kDKCommentCardInset : 0.0);
+    CGFloat cardWidth = containerWidth - kDKCommentCardInset * 2.0;
+    CGFloat left = floor(cardWidth * slot.column / slot.columns);
+    CGFloat right = floor(cardWidth * (slot.column + 1) / slot.columns);
+    if (slot.column == 0) left -= kDKCommentCardInset;
+    if (slot.column == slot.columns - 1) right = cardWidth + kDKCommentCardInset;
+    return right - left;
 }
 
 static BOOL DKGridReachesRight(DKGridSlot slot) {
@@ -82,9 +114,8 @@ static BOOL DKGridReachesRight(DKGridSlot slot) {
 #pragma mark - cell 调整
 
 static id DKCellIvar(UIView *cell, const char *name) {
-    Class base = NSClassFromString(@"CommentLongPressPanelNormalBaseCell");
-    Ivar ivar = base ? class_getInstanceVariable(base, name) : NULL;
-    if (!ivar || ![cell isKindOfClass:base]) return nil;
+    Ivar ivar = class_getInstanceVariable(object_getClass(cell), name);
+    if (!ivar) return nil;
     return (__bridge id)(*(void **)((uint8_t *)(__bridge void *)cell + ivar_getOffset(ivar)));
 }
 
@@ -92,23 +123,93 @@ static NSMutableDictionary *DKGridAdjusted(UIView *cell, BOOL create) {
     NSMutableDictionary *adjusted = objc_getAssociatedObject(cell, &kDKGridAdjustedKey);
     if (!adjusted && create) {
         adjusted = [NSMutableDictionary dictionary];
-        adjusted[@"views"] = [NSHashTable weakObjectsHashTable];
+        adjusted[@"views"] = [NSMapTable weakToStrongObjectsMapTable];
         adjusted[@"layers"] = [NSHashTable weakObjectsHashTable];
         objc_setAssociatedObject(cell, &kDKGridAdjustedKey, adjusted, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     }
     return adjusted;
 }
 
+static void DKGridRestoreLabel(UIView *cell, DKCommentGridLabelState *state) {
+    if (!state) return;
+    NSLayoutConstraint *leading = state.leading;
+    NSLayoutConstraint *trailing = state.trailing;
+    if (leading.constant == state.appliedLeading) leading.constant = state.nativeLeading;
+    if (trailing.constant == state.appliedTrailing) trailing.constant = state.nativeTrailing;
+
+    UILabel *label = state.label;
+    label.numberOfLines = state.lines;
+    label.textAlignment = state.alignment;
+    label.lineBreakMode = state.lineBreakMode;
+    label.adjustsFontSizeToFitWidth = state.adjustsFontSize;
+    label.minimumScaleFactor = state.minimumScale;
+    objc_setAssociatedObject(cell, &kDKGridLabelKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+}
+
 static void DKGridRestoreCell(UIView *cell) {
     NSMutableDictionary *adjusted = DKGridAdjusted(cell, NO);
     if (!adjusted) return;
-    for (UIView *view in [adjusted[@"views"] allObjects]) view.transform = CGAffineTransformIdentity;
+    NSMapTable<UIView *, NSValue *> *views = adjusted[@"views"];
+    for (UIView *view in views) view.transform = [views objectForKey:view].CGAffineTransformValue;
     for (CALayer *layer in [adjusted[@"layers"] allObjects]) layer.hidden = NO;
-    UILabel *label = DKCellIvar(cell, "$__lazy_storage_$_contentLabel");
-    UIFont *font = objc_getAssociatedObject(cell, &kDKGridFontKey);
-    if ([label isKindOfClass:UILabel.class] && font) label.font = font;
-    objc_setAssociatedObject(cell, &kDKGridFontKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    DKGridRestoreLabel(cell, objc_getAssociatedObject(cell, &kDKGridLabelKey));
     objc_setAssociatedObject(cell, &kDKGridAdjustedKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+}
+
+static BOOL DKGridPrepareLabel(UIView *cell, UILabel *label, CGRect card) {
+    if (CGRectGetWidth(card) <= kDKCommentLabelInset * 2.0) return NO;
+    UIView *parent = label.superview;
+    DKCommentGridLabelState *state = objc_getAssociatedObject(cell, &kDKGridLabelKey);
+    NSLayoutConstraint *leading = state.leading;
+    NSLayoutConstraint *trailing = state.trailing;
+    if (state.label != label || !leading.active || !trailing.active
+        || leading.secondItem != parent || trailing.secondItem != parent) {
+        DKGridRestoreLabel(cell, state);
+        leading = nil;
+        trailing = nil;
+        for (NSLayoutConstraint *constraint in parent.constraints) {
+            if (constraint.firstItem != label || constraint.secondItem != parent || constraint.multiplier != 1) continue;
+            NSLayoutAttribute edge = constraint.firstAttribute;
+            NSLayoutAttribute anchor = constraint.secondAttribute;
+            if ((edge == NSLayoutAttributeLeft || edge == NSLayoutAttributeLeading)
+                && (anchor == NSLayoutAttributeLeft || anchor == NSLayoutAttributeLeading)
+                && constraint.relation == NSLayoutRelationEqual) leading = constraint;
+            if ((edge == NSLayoutAttributeTrailing || edge == NSLayoutAttributeRight)
+                && (anchor == NSLayoutAttributeTrailing || anchor == NSLayoutAttributeRight)
+                && constraint.relation == NSLayoutRelationLessThanOrEqual) trailing = constraint;
+        }
+        if (!leading || !trailing) return NO;
+
+        state = [DKCommentGridLabelState new];
+        state.label = label;
+        state.leading = leading;
+        state.trailing = trailing;
+        state.nativeLeading = leading.constant;
+        state.nativeTrailing = trailing.constant;
+        state.appliedLeading = leading.constant;
+        state.appliedTrailing = trailing.constant;
+        state.lines = label.numberOfLines;
+        state.alignment = label.textAlignment;
+        state.lineBreakMode = label.lineBreakMode;
+        state.adjustsFontSize = label.adjustsFontSizeToFitWidth;
+        state.minimumScale = label.minimumScaleFactor;
+        objc_setAssociatedObject(cell, &kDKGridLabelKey, state, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    }
+    // 宿主再次写入边距时，以该值作为下一次归还的基线。
+    if (leading.constant != state.appliedLeading) state.nativeLeading = leading.constant;
+    if (trailing.constant != state.appliedTrailing) state.nativeTrailing = trailing.constant;
+    CGRect localCard = [parent convertRect:card fromView:cell];
+    state.appliedLeading = CGRectGetMinX(localCard) - CGRectGetMinX(parent.bounds) + kDKCommentLabelInset;
+    state.appliedTrailing = CGRectGetMaxX(localCard) - CGRectGetMaxX(parent.bounds) - kDKCommentLabelInset;
+    if (leading.constant != state.appliedLeading) leading.constant = state.appliedLeading;
+    if (trailing.constant != state.appliedTrailing) trailing.constant = state.appliedTrailing;
+    if (label.numberOfLines != 1) label.numberOfLines = 1;
+    if (label.textAlignment != NSTextAlignmentCenter) label.textAlignment = NSTextAlignmentCenter;
+    if (label.lineBreakMode != NSLineBreakByTruncatingTail) label.lineBreakMode = NSLineBreakByTruncatingTail;
+    if (!label.adjustsFontSizeToFitWidth) label.adjustsFontSizeToFitWidth = YES;
+    if (label.minimumScaleFactor != kDKCommentLabelMinScale) label.minimumScaleFactor = kDKCommentLabelMinScale;
+    [parent layoutIfNeeded];
+    return YES;
 }
 
 static BOOL DKCommentGlassActive(void) {
@@ -154,87 +255,117 @@ static CGRect DKGridPlainFrame(UIView *view, UIView *cell) {
     return [view.superview convertRect:frame toView:cell];
 }
 
-static void DKGridMove(UIView *view, CGPoint target, UIView *cell, CGFloat scale, NSMutableDictionary *adjusted) {
+static void DKGridMove(UIView *view, CGPoint target, UIView *cell, NSMutableDictionary *adjusted) {
     if (!view.superview) return;
-    CGPoint center = [view.superview convertPoint:view.center toView:cell];
-    CGAffineTransform transform = CGAffineTransformMakeTranslation(target.x - center.x, target.y - center.y);
-    if (scale < 1.0) transform = CGAffineTransformScale(transform, scale, scale);
+    NSMapTable<UIView *, NSValue *> *views = adjusted[@"views"];
+    NSValue *base = [views objectForKey:view];
+    if (!base) {
+        base = [NSValue valueWithCGAffineTransform:view.transform];
+        [views setObject:base forKey:view];
+    }
+    CGPoint localTarget = [view.superview convertPoint:target fromView:cell];
+    CGAffineTransform transform = base.CGAffineTransformValue;
+    transform.tx = localTarget.x - view.center.x;
+    transform.ty = localTarget.y - view.center.y;
     if (!CGAffineTransformEqualToTransform(view.transform, transform)) view.transform = transform;
-    [adjusted[@"views"] addObject:view];
 }
 
-// 每行 3–4 个：图标（连同套在它外面的彩环）移到格子上部中央，文字缩小后放在图标下方，红点贴图标右上。
-static void DKGridStackContent(UIView *cell, CGRect tile, NSMutableDictionary *adjusted) {
-    UIView *main = DKCellIvar(cell, "$__lazy_storage_$_mainView");
-    UIView *icon = DKCellIvar(cell, "$__lazy_storage_$_iconImage");
-    UILabel *label = DKCellIvar(cell, "$__lazy_storage_$_contentLabel");
+static void DKGridMoveIcon(UIView *cell, UIView *icon, UIView *main, UILabel *label, UIView *accessory,
+                           CGPoint iconTarget, NSMutableDictionary *adjusted) {
     UIView *dot = DKCellIvar(cell, "$__lazy_storage_$_redDot");
-    if (![main isKindOfClass:UIView.class] || ![icon isKindOfClass:UIView.class] || ![label isKindOfClass:UILabel.class]) return;
-
-    if (!objc_getAssociatedObject(cell, &kDKGridFontKey) && label.font) {
-        objc_setAssociatedObject(cell, &kDKGridFontKey, label.font, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-    }
-    UIFont *original = objc_getAssociatedObject(cell, &kDKGridFontKey);
-    UIFont *small = [original fontWithSize:MIN(original.pointSize, kDKCommentTileFont)];
-    if (small && ![label.font isEqual:small]) label.font = small;
-
-    CGSize iconSize = icon.bounds.size;
-    CGPoint iconTarget = CGPointMake(CGRectGetMidX(tile), CGRectGetMinY(tile) + kDKCommentTileTop + iconSize.height / 2.0);
     CGPoint iconCenter = [icon.superview convertPoint:icon.center toView:cell];
     CGPoint delta = CGPointMake(iconTarget.x - iconCenter.x, iconTarget.y - iconCenter.y);
     CGRect iconFrame = DKGridPlainFrame(icon, cell);
     for (UIView *view in main.subviews) {
-        if (view == label || view == dot) continue;
+        if (view == label || view == dot || view == accessory) continue;
         CGRect frame = DKGridPlainFrame(view, cell);
         if (view != icon && !CGRectIntersectsRect(CGRectInset(frame, -2.0, -2.0), iconFrame)) continue;
         CGPoint center = [view.superview convertPoint:view.center toView:cell];
-        DKGridMove(view, CGPointMake(center.x + delta.x, center.y + delta.y), cell, 1.0, adjusted);
+        DKGridMove(view, CGPointMake(center.x + delta.x, center.y + delta.y), cell, adjusted);
+    }
+
+    if ([dot isKindOfClass:UIView.class]) {
+        CGPoint dotTarget = CGPointMake(iconTarget.x + (CGRectGetWidth(icon.bounds) + CGRectGetWidth(dot.bounds)) / 2.0,
+                                        iconTarget.y - CGRectGetHeight(icon.bounds) / 2.0);
+        DKGridMove(dot, dotTarget, cell, adjusted);
+    }
+}
+
+static void DKGridLayoutContent(UIView *cell, CGRect card, BOOL stacked, NSMutableDictionary *adjusted) {
+    UIView *main = DKCellIvar(cell, "$__lazy_storage_$_mainView");
+    UIView *icon = DKCellIvar(cell, "$__lazy_storage_$_iconImage");
+    UILabel *label = DKCellIvar(cell, "$__lazy_storage_$_contentLabel");
+    if (![main isKindOfClass:UIView.class] || ![icon isKindOfClass:UIView.class] || icon.superview != main
+        || ![label isKindOfClass:UILabel.class] || label.superview != main) return;
+
+    [main layoutIfNeeded];
+    UIView *accessory = DKCellIvar(cell, "$__lazy_storage_$_subView");
+    if (![accessory isKindOfClass:UIView.class] || accessory.superview != main || accessory.hidden || accessory.alpha <= 0) {
+        accessory = nil;
+    }
+    CGSize iconSize = CGRectApplyAffineTransform(icon.bounds, icon.transform).size;
+    CGSize accessorySize = accessory ? CGRectApplyAffineTransform(accessory.bounds, accessory.transform).size : CGSizeZero;
+    CGFloat accessorySpan = accessory ? kDKCommentTileGap + accessorySize.width : 0.0;
+
+    CGRect labelBox = card;
+    if (!stacked) labelBox.size.width -= iconSize.width + kDKCommentInlineGap + accessorySpan;
+    if (!DKGridPrepareLabel(cell, label, labelBox)) {
+        DKGridRestoreCell(cell);
+        return;
     }
 
     CGSize labelSize = label.bounds.size;
-    CGFloat room = CGRectGetWidth(tile) - 8.0;
-    CGFloat scale = labelSize.width > room && labelSize.width > 0 ? room / labelSize.width : 1.0;
-    CGPoint labelTarget = CGPointMake(CGRectGetMidX(tile),
-                                      iconTarget.y + iconSize.height / 2.0 + kDKCommentTileGap + labelSize.height / 2.0);
-    DKGridMove(label, labelTarget, cell, scale, adjusted);
-    if ([dot isKindOfClass:UIView.class]) {
-        CGPoint dotTarget = CGPointMake(iconTarget.x + iconSize.width / 2.0 + CGRectGetWidth(dot.bounds) / 2.0,
-                                        iconTarget.y - iconSize.height / 2.0);
-        DKGridMove(dot, dotTarget, cell, 1.0, adjusted);
+    CGFloat labelSpan = stacked ? 0.0 : kDKCommentInlineGap + labelSize.width;
+    CGFloat rowWidth = iconSize.width + labelSpan + accessorySpan;
+    CGFloat rowLeft = CGRectGetMidX(card) - rowWidth / 2.0;
+    CGFloat rowHeight = MAX(iconSize.height, accessorySize.height);
+    CGFloat rowY = stacked ? CGRectGetMinY(card) + kDKCommentTileTop + rowHeight / 2.0 : CGRectGetMidY(card);
+    CGPoint iconTarget = CGPointMake(rowLeft + iconSize.width / 2.0, rowY);
+    DKGridMoveIcon(cell, icon, main, label, accessory, iconTarget, adjusted);
+
+    CGPoint labelTarget = stacked
+        ? CGPointMake(CGRectGetMidX(card), rowY + rowHeight / 2.0 + kDKCommentTileGap + labelSize.height / 2.0)
+        : CGPointMake(rowLeft + iconSize.width + kDKCommentInlineGap + labelSize.width / 2.0, rowY);
+    DKGridMove(label, labelTarget, cell, adjusted);
+    if (accessory) {
+        DKGridMove(accessory, CGPointMake(rowLeft + rowWidth - accessorySize.width / 2.0, rowY), cell, adjusted);
     }
 }
 
 static void DKGridLayoutCell(UIView *cell) {
     DKGridSlot slot;
-    if (!DKGridSlotFrom(objc_getAssociatedObject(cell, &kDKGridInfoKey), &slot)) {
-        DKGridRestoreCell(cell);
-        return;
-    }
+    if (!DKGridSlotFrom(objc_getAssociatedObject(cell, &kDKGridInfoKey), &slot)) return;
     CGFloat containerWidth = CGRectGetWidth(cell.superview.bounds);
     if (containerWidth < 100.0) return;
     CGRect bounds = cell.bounds;
     CGFloat left = slot.column == 0 ? kDKCommentCardInset : 0.0;
-    CGFloat right = DKGridReachesRight(slot) ? kDKCommentCardInset : 0.0;
+    CGFloat right = slot.column == slot.columns - 1 ? kDKCommentCardInset : 0.0;
     CGRect card = CGRectMake(left, 0.0, CGRectGetWidth(bounds) - left - right, CGRectGetHeight(bounds));
-    CGFloat column = DKGridColumnWidth(containerWidth, slot.columns);
-    CGRect tile = CGRectMake(left, 0.0, slot.column == slot.columns - 1 ? CGRectGetWidth(card) : column,
-                             CGRectGetHeight(bounds));
 
     NSMutableDictionary *adjusted = DKGridAdjusted(cell, YES);
     DKGridShapeCard(cell, slot, card, adjusted);
-    if (slot.columns > 2) {
-        DKGridStackContent(cell, tile, adjusted);
-        return;
-    }
-    // 每行 2 个：原生内容区按整行内缩 16pt，右列要左移到格子左缘，图标与左列同样距格子左缘 16pt。
-    UIView *main = DKCellIvar(cell, "$__lazy_storage_$_mainView");
-    if (![main isKindOfClass:UIView.class]) return;
-    CGRect frame = DKGridPlainFrame(main, cell);
-    CGPoint center = [main.superview convertPoint:main.center toView:cell];
-    DKGridMove(main, CGPointMake(center.x + CGRectGetMinX(tile) - CGRectGetMinX(frame), center.y), cell, 1.0, adjusted);
+    DKGridLayoutContent(cell, card, slot.columns > 2, adjusted);
+}
+
+static void DKGridResetCell(UIView *cell) {
+    DKGridRestoreCell(cell);
+    objc_setAssociatedObject(cell, &kDKGridInfoKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
 }
 
 #pragma mark - 钩子
+
+%group DKCommentMenuGridSectionHooks
+
+%hook DKCommentGridListModel
+
+- (void)fetchListData {
+    %orig;
+    if (DKLongPressMenuColumns(DKLongPressMenuComment) > 1) DKGridMergeSections(self);
+}
+
+%end
+
+%end
 
 %group DKCommentMenuGridHooks
 
@@ -252,6 +383,7 @@ static void DKGridLayoutCell(UIView *cell) {
 }
 
 - (void)configCell:(id)cell index:(NSInteger)index model:(id)model {
+    if ([cell isKindOfClass:UIView.class]) DKGridResetCell(cell);
     %orig;
     if (![cell isKindOfClass:UIView.class]) return;
     NSInteger columns = DKLongPressMenuColumns(DKLongPressMenuComment);
@@ -265,10 +397,20 @@ static void DKGridLayoutCell(UIView *cell) {
 %hook CommentLongPressPanelNormalBaseCell
 
 - (void)layoutSubviews {
+    NSArray *info = objc_getAssociatedObject(self, &kDKGridInfoKey);
+    if (info && [info.lastObject integerValue] != DKLongPressMenuColumns(DKLongPressMenuComment)) {
+        DKGridResetCell(self);
+    }
     %orig;
-    if (objc_getAssociatedObject(self, &kDKGridInfoKey) || objc_getAssociatedObject(self, &kDKGridAdjustedKey)) {
+    if (objc_getAssociatedObject(self, &kDKGridInfoKey)) {
+        [self.contentView layoutIfNeeded];
         DKGridLayoutCell(self);
     }
+}
+
+- (void)prepareForReuse {
+    DKGridResetCell(self);
+    %orig;
 }
 
 %end
@@ -282,5 +424,16 @@ static void DKGridLayoutCell(UIView *cell) {
     BOOL ready = section && NSClassFromString(@"CommentLongPressPanelNormalBaseCell")
         && class_getInstanceMethod(section, size) && class_getInstanceMethod(section, config)
         && class_getInstanceVariable(NSClassFromString(@"CommentLongPressPanelNormalBaseCell"), "contentShapeLayer");
-    if (ready) %init(DKCommentMenuGridHooks, DKCommentGridSection = section);
+    if (!ready) return;
+    %init(DKCommentMenuGridHooks, DKCommentGridSection = section);
+
+    Class listModel = NSClassFromString(kDKCommentCollectionModelClass);
+    Class sectionModel = NSClassFromString(kDKCommentNormalSectionModelClass);
+    if (class_getInstanceMethod(listModel, @selector(fetchListData))
+        && class_getInstanceMethod(listModel, @selector(sectionViewModelsArray))
+        && class_getInstanceMethod(listModel, @selector(replaceBySectionViewModels:sync:))
+        && class_getInstanceMethod(sectionModel, @selector(modelsArray))
+        && class_getInstanceMethod(sectionModel, @selector(replaceByModels:animated:sync:))) {
+        %init(DKCommentMenuGridSectionHooks, DKCommentGridListModel = listModel);
+    }
 }

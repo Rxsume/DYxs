@@ -92,7 +92,10 @@ CGFloat DKHUDStatusBarCoverHeight(UIView *hudView);
 /// 视频全屏开关变化时，立即更新已见进度条背景；关闭时由原生状态机恢复显隐。
 void DKProgressUnderlineRefresh(void);
 
-/// 注册一个「开关关闭时立刻还原」的回调。各分支在 %ctor 里登记，由统一的开关项触发。
+/// 清屏进度容器布局后同步原生底衬的背景颜色。
+void DKProgressUnderlineLayoutPureContainer(UIView *container);
+
+/// 注册全屏开关关闭时的立即还原回调。
 void DKVideoFullscreenRegisterRestore(void (*restore)(void));
 
 #ifdef __cplusplus

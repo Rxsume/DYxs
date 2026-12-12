@@ -41,6 +41,7 @@
 #import "DKGlassTabBar.h"
 #import "DKGlassPadElements.h"
 #import "DKKeys.h"
+#import "DKLayoutVariant.h"
 #import "DKShareSelectionHooks.h"
 #import "DKUtils.h"
 #import "DKFeedCardFit.h"
@@ -1113,6 +1114,9 @@ NSString *DKTabBarProbeReport(void) {
     [out appendString:@"\n----- 窗口 -----\n"];
     DKProbeAppendWindows(out);
 
+    [out appendString:@"\n----- AB 布局样式 -----\n"];
+    [out appendString:DKLayoutVariantStatus()];
+
     [out appendString:@"\n----- 内容过滤 -----\n"];
     [out appendString:DKContentFilterDiagnostics()];
 
@@ -1180,6 +1184,8 @@ NSString *DKTabBarProbeReport(void) {
 
     [out appendString:@"\n----- 播放页精简 -----\n"];
     [out appendString:DKPlaybackCleanStatus()];
+    [out appendString:DKPlaybackTopicStickerStatus()];
+
 
     [out appendString:@"\n----- 朋友页精简 -----\n"];
     [out appendString:DKFriendCleanStatus()];

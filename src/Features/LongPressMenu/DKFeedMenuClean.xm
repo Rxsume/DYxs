@@ -44,9 +44,8 @@ static NSString *DKFeedScene(NSArray *groups) {
 
 // 原生项全部移除后留下的面板结构：第一个普通分组的空副本。普通分组的行数随条目数，空组不出行。
 static id DKFeedMenuEmptyGroup(NSArray *groups) {
-    Class groupClass = NSClassFromString(@"AWELongPressPanelViewGroupModel");
-    for (AWELongPressPanelViewGroupModel *group in groups) {
-        if ([group isKindOfClass:groupClass] && group.groupType == 0) return DKFeedMenuCopyGroup(group, @[]);
+    for (id group in groups) {
+        if (DKFeedMenuIsListGroup(group)) return DKFeedMenuCopyGroup(group, @[]);
     }
     return nil;
 }

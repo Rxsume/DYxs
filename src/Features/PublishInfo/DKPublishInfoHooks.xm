@@ -28,6 +28,7 @@
 #import <objc/message.h>
 #import <objc/runtime.h>
 #import <math.h>
+#import "DKInfoAppearance.h"
 
 static char kDKPublishStateKey;
 
@@ -69,6 +70,12 @@ static BOOL DKPublishInfoWanted(void) {
 
 static DKPublishInfoState *DKPublishState(AWEPlayInteractionTimestampElement *element) {
     return objc_getAssociatedObject(element, &kDKPublishStateKey);
+}
+
+// 仅当前作品已有本功能写入内容时，发布时间/地区行才拥有独立透明度。
+BOOL DKPublishInfoOwnsTimestampElement(id element) {
+    if (!element || !DKPublishInfoWanted()) return NO;
+    return DKPublishState(element).applied;
 }
 
 #pragma mark - 字段
@@ -312,6 +319,7 @@ static void DKPublishInfoRefreshGeoname(NSString *geonameId) {
         AWEAwemeModel *model = DKPublishState(element).model;
         if ([DKModelString(model, @selector(cityCode)) isEqualToString:geonameId]) [element layoutElementView];
     }
+    DKInfoAppearanceRefresh();
 }
 
 void DKPublishInfoRefresh(void) {
@@ -319,8 +327,9 @@ void DKPublishInfoRefresh(void) {
         dispatch_async(dispatch_get_main_queue(), ^{ DKPublishInfoRefresh(); });
         return;
     }
-    // 开启时写入本功能的一行；关闭时写回原生文字并恢复原生的显示判定。
+    // 先完成文字与原生显隐恢复，再重排左侧栈，使时间行的透明度 mask 与接管状态同步。
     for (AWEPlayInteractionTimestampElement *element in gDKPublishElements.allObjects) [element layoutElementView];
+    DKInfoAppearanceRefresh();
 }
 
 #pragma mark - 诊断
