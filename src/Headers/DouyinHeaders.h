@@ -126,6 +126,8 @@
 @end
 
 @interface AWEAwemeIMDetailTableViewController : AWEAwemeDetailTableViewController   // 私信「分享视频」详情页专属表控制器（作用域判定用）
+@end
+
 @interface AWELivePostWorkLiveCardLayoutController : NSObject
 - (id)dataLayer;
 @end
