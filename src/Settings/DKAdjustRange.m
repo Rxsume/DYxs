@@ -122,6 +122,7 @@ DKAdjustBounds DKAdjustExtendedBounds(NSString *key) {
     switch (spec.kind) {
         case DKAdjustKindScale: return (DKAdjustBounds){ 0, 200 };
         case DKAdjustKindOffset: return (DKAdjustBounds){ -100, 200 };
+        case DKAdjustKindAlpha: return (DKAdjustBounds){ 0, 100 };
     }
     return spec.normal;
 }

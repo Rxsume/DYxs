@@ -34,6 +34,16 @@ static NSString *const DKKeyCommentDramaAnchorMode = @"DYxsCommentDramaAnchorMod
 static NSString *const DKKeyCommentDramaReviewMode = @"DYxsCommentDramaReviewMode";
 static NSString *const DKKeyCommentRemoveAllTopTags = @"DYxsCommentRemoveAllTopTags";
 static NSString *const DKKeyCommentRemoveAllTabs = @"DYxsCommentRemoveAllTabs";
+// 顶部标签与分页的动态目录：目录记录运行时遇到的类型，逐项档位用前缀键，已有单项键的类型沿用单项键。
+static NSString *const DKKeyCommentHeaderPage = @"DYxsCommentHeaderPage";
+static NSString *const DKKeyCommentHeaderRenamePage = @"DYxsCommentHeaderRenamePage";
+static NSString *const DKKeyCommentTopTagCatalog = @"DYxsCommentTopTagCatalog";
+static NSString *const DKKeyCommentTopTagModePrefix = @"DYxsCommentTopTagMode.";
+static NSString *const DKKeyCommentTabCatalog = @"DYxsCommentTabCatalog";
+static NSString *const DKKeyCommentTabModePrefix = @"DYxsCommentTabMode.";
+// 自定义名称：前缀 + 编码后的身份 → 单行文字；进备份，目录本身不进。
+static NSString *const DKKeyCommentTopTagNamePrefix = @"DYxsCommentTopTagName.";
+static NSString *const DKKeyCommentTabNamePrefix = @"DYxsCommentTabName.";
 // 移除评论列表中的「评论氛围是否满意」评价卡片。
 static NSString *const DKKeyRemoveCommentSurvey = @"DYxsRemoveCommentSurvey";
 static NSString *const DKKeyCommentMediaCleanBottomBar = @"DYxsCommentMediaCleanBottomBar";
@@ -140,6 +150,8 @@ static NSString *const DKKeyMusicScale             = @"DYxsMusicScale";
 static NSString *const DKKeyInteractionDisplay    = @"DYxsInteractionDisplay";
 static NSString *const DKKeyAvatarDisplay         = @"DYxsAvatarDisplay";
 static NSString *const DKKeyMusicDisplay          = @"DYxsMusicDisplay";
+// 头像外轮廓（直播、限时日常、头像装扮等抖音按外环优先级仲裁的装饰）：0 显示 / 1 隐藏（点击行为不变）/ 2 移除（按无外环处理）。
+static NSString *const DKKeyAvatarRingDisplay     = @"DYxsAvatarRingDisplay";
 // 头像下方关注入口：0 显示 / 1 隐藏（仍可点击）/ 2 移除（与已关注作者时一致）。
 static NSString *const DKKeyFollowButtonDisplay   = @"DYxsFollowButtonDisplayMode";
 // 互动区域上移：0–100 pt，默认 0（抖音原位）；头像、互动按钮、音乐整体上移。
@@ -243,6 +255,8 @@ static NSString *const DKKeyPlaybackAllAnchorsMode         = @"DYxsPlaybackAllAn
 static NSString *const DKKeyPlaybackAnchorsPage            = @"DYxsPlaybackAnchorsPage";
 static NSString *const DKKeyPlaybackAnchorCatalog          = @"DYxsPlaybackAnchorCatalog";
 static NSString *const DKKeyPlaybackAnchorModePrefix       = @"DYxsPlaybackAnchorMode.";
+// 移除视频与图文播放页上悬浮的话题贴纸。
+static NSString *const DKKeyPlaybackRemoveTopicSticker      = @"DYxsPlaybackRemoveTopicSticker";
 // 自定义名称：前缀 + 编码后的身份 → 单行文字；进备份，目录本身不进。
 static NSString *const DKKeyPlaybackAnchorNamePrefix       = @"DYxsPlaybackAnchorName.";
 static NSString *const DKKeyPlaybackAnchorRenamePage       = @"DYxsPlaybackAnchorRenamePage";

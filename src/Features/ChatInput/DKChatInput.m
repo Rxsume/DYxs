@@ -11,6 +11,7 @@
 #import "DKChatFloatingGlass.h"
 #import "DKChatInputList.h"
 #import "DKChatInputPendant.h"
+#import "DKChatMessageMenuGlass.h"
 #import "DKGlassGuard.h"
 #import "DKKeys.h"
 #import "DKUtils.h"
@@ -115,4 +116,5 @@ void DKChatInputRefresh(void) {
     DKChatEmojiTabGlassRefresh();
     DKChatInputPendantRefresh();
     DKChatTopBarRefresh();
+    DKChatMessageMenuGlassRefresh();
 }

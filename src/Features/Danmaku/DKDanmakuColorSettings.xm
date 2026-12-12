@@ -39,6 +39,6 @@ static AWESettingItemModel *DKDanmakuRefreshing(AWESettingItemModel *item, NSStr
     });
     DKSettingsRegister(DKKeyDanmakuGradientColors, ^AWESettingItemModel *{
         return DKDanmakuRefreshing(DKMakeColorGradientInput(DKKeyDanmakuGradientColors, @"渐变颜色", DKDanmakuSample()),
-            @"输入 2–8 个十六进制颜色并用英文逗号分隔，例如 #FF2C55,#25F4EE,#FE2C55；八位输入忽略透明度。仅在「自定义渐变」模式生效。");
+            @"2–8 个颜色，自上而下即从左至右的渐变顺序：点颜色行换色，按住右侧拖动柄排序，左滑删除；弹幕不透明度继承抖音原生设置。仅在「自定义渐变」模式生效。");
     });
 }

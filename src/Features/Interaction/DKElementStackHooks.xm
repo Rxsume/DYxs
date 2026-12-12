@@ -212,6 +212,15 @@ static void DKXSBatch5RestApplyElementScale(UIView *stackView) {
 
 %end
 
+%hook IESLiveStackView
+
+- (void)layoutSubviews {
+    %orig;
+    DKInfoAppearanceApplyLiveStack(self);
+}
+
+%end
+
 %hook AWEBaseElementView
 
 // 元素在已有行内换内容时（如解除静音后「取消静音」换成音乐组件）行尺寸不变，抖音不重排栈。

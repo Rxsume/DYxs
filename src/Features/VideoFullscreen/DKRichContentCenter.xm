@@ -125,8 +125,9 @@ static CGAffineTransform DKRichCenterTarget(UIView *view, CGAffineTransform nati
         UIImageView *image = DKRichContentImage(scroll, 1);
         CGSize size = image.image.size;
         CGSize bounds = image.bounds.size;
+        // 图片比例与满高画布不一致时，原生铺满会裁掉上下或左右，改为按画布完整显示。
         if (size.width > 0.0 && size.height > 0.0 && bounds.width > 0.0 && bounds.height > 0.0
-            && width * size.height / size.width > height + 0.5) {
+            && fabs(width * size.height / size.width - height) > 0.5) {
             CGFloat nativeFit = MIN(bounds.width / size.width, bounds.height / size.height);
             scale = MIN(width / size.width, height / size.height) / nativeFit;
             centerY = [image convertPoint:CGPointMake(CGRectGetMidX(image.bounds),
