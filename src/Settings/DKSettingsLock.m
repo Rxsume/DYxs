@@ -25,6 +25,7 @@ static NSString *const kDKGlassTitleSuffix = @" (iOS26+)";
 static const NSUInteger kDKMaxRequireDepth = 8;
 
 static NSString *const kDKPadTitleSuffix = @" (iPad)";
+static NSString *const kDKPhoneTitleSuffix = @" (iPhone)";
 
 static BOOL DKKeyGlassLocked(NSString *key) {
     return !DKGlassOSAvailable() && DKGlassIsGatedKey(key);
@@ -33,6 +34,11 @@ static BOOL DKKeyGlassLocked(NSString *key) {
 static BOOL DKKeyPadLocked(NSString *key) {
     return UIDevice.currentDevice.userInterfaceIdiom != UIUserInterfaceIdiomPad
         && [key isEqualToString:DKKeyGlassTabBarPadPosition];
+}
+
+static BOOL DKKeyPhoneLocked(NSString *key) {
+    return UIDevice.currentDevice.userInterfaceIdiom == UIUserInterfaceIdiomPad
+        && [key isEqualToString:DKKeyGlassTabBarCollapse];
 }
 
 static BOOL DKKeyLocked(NSString *key, NSUInteger depth);
@@ -56,7 +62,7 @@ static BOOL DKBlockerHolds(DKSettingsBlocker *blocker) {
 
 // 联动的有效值与总开关显示值一致；玻璃守卫优先于总开关。
 static BOOL DKKeyActive(NSString *key, NSUInteger depth) {
-    if (DKKeyGlassLocked(key) || DKKeyPadLocked(key)) return NO;
+    if (DKKeyGlassLocked(key) || DKKeyPadLocked(key) || DKKeyPhoneLocked(key)) return NO;
     for (DKSettingsBlocker *blocker in DKSettingsLayoutBlockers(key)) {
         if (blocker.shownValue && DKBlockerHolds(blocker)) return blocker.shownValue.integerValue != 0;
     }
@@ -84,7 +90,7 @@ static BOOL DKSyncShownValue(AWESettingItemModel *item) {
 }
 
 static BOOL DKKeyLocked(NSString *key, NSUInteger depth) {
-    if (DKKeyGlassLocked(key) || DKKeyPadLocked(key)) return YES;
+    if (DKKeyGlassLocked(key) || DKKeyPadLocked(key) || DKKeyPhoneLocked(key)) return YES;
     if (DKKeyBlocked(key)) return YES;
     if (depth >= kDKMaxRequireDepth) return NO;
     for (NSString *parent in DKSettingsLayoutRequires(key)) {
@@ -166,6 +172,7 @@ BOOL DKSettingsKeyIsLocked(NSString *key) { return DKKeyLocked(key, 0); }
 NSString *DKSettingsKeyLockReason(NSString *key) {
     if (DKKeyGlassLocked(key)) return @"需要 iOS 26 或更高版本";
     if (DKKeyPadLocked(key)) return @"仅 iPad 可用";
+    if (DKKeyPhoneLocked(key)) return @"仅 iPhone 可用";
     NSMutableArray<NSString *> *parts = [NSMutableArray array];
     for (NSString *parent in DKSettingsLayoutRequires(key)) {
         if (DKKeyActive(parent, 1)) continue;

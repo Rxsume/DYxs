@@ -35,7 +35,7 @@ static AWESettingItemModel *DKDanmakuRefreshing(AWESettingItemModel *item, NSStr
     });
     DKSettingsRegister(DKKeyDanmakuHexColor, ^AWESettingItemModel *{
         return DKDanmakuRefreshing(DKMakeColorHexInput(DKKeyDanmakuHexColor, DKKeyDanmakuFixedColor, @"十六进制颜色入口", DKDanmakuSample()),
-            @"支持 #RGB、#RRGGBB 和 #AARRGGBB，# 可省略；八位输入忽略前两位透明度，仅保存 RGB。与颜色面板共用固定颜色值。");
+            @"支持 #RGB、#RRGGBB；弹幕不透明度继承抖音原生设置，这里只保存颜色。与颜色选择器共用固定颜色值。");
     });
     DKSettingsRegister(DKKeyDanmakuGradientColors, ^AWESettingItemModel *{
         return DKDanmakuRefreshing(DKMakeColorGradientInput(DKKeyDanmakuGradientColors, @"渐变颜色", DKDanmakuSample()),

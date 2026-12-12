@@ -174,7 +174,7 @@ NSUInteger DKSettingsTextWidth(NSString *text) {
         case DKSettingsValueKindStringMap: return [self normalizeStringMap:raw reason:reason];
         case DKSettingsValueKindImage: return [self normalizeImage:raw reason:reason];
         case DKSettingsValueKindString: return [self normalizeString:raw reason:reason];
-        case DKSettingsValueKindColor: return DKColorHexNormalizeScheme(raw, self.minimumColorCount == 2, reason);
+        case DKSettingsValueKindColor: return DKColorHexNormalizeSchemeAlpha(raw, self.minimumColorCount == 2, reason);
     }
     return nil;
 }
