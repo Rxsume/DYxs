@@ -57,6 +57,12 @@ static NSDictionary *DY778DefaultValues(void) {
         @"liveInfo.backgroundColor": @"#000000", @"liveInfo.opacity": @0.64, @"liveInfo.fontSize": @13,
         @"fans.enabled": @NO,
         @"displayStats.enabled": @NO,
+        // DY778 1.1-7 直播批：灯牌助手 / 直播自动领积分（默认全部关闭；
+        // 粉丝团签到计划存 fansCheckin.accounts，不走点分键）。
+        @"lamp.autoRenew": @NO,
+        @"livePoints.enabled": @NO, @"livePoints.checkMinutes": @1,
+        @"livePoints.timing": @"immediate", @"livePoints.remainingSeconds": @30,
+        @"livePoints.entrySeconds": @10,
         @"playback.stopAtEnd": @NO, @"playback.longPressEnabled": @NO, @"playback.longPressRate": @2,
         @"playback.defaultEnabled": @NO, @"playback.defaultRate": @1.25, @"experimental.skipAds": @NO,
         @"cache.enabled": @NO, @"cache.onLaunch": @NO, @"cache.onReturn": @NO, @"cache.maxMB": @0, @"cache.maxAgeHours": @0,
@@ -110,7 +116,9 @@ void DY778Set(NSString *key, id value) {
         @"liveInfo.refresh": @[@2, @10], @"liveInfo.fontSize": @[@11, @19], @"liveInfo.opacity": @[@0.15, @1],
         @"lucky.delay": @[@0.5, @5], @"recall.retentionDays": @[@0, @36500],
         @"recall.maxRecords": @[@0, @10000000], @"edit.retentionDays": @[@0, @36500], @"edit.maxRecords": @[@0, @10000000],
-        @"playback.longPressRate": @[@1, @3], @"playback.defaultRate": @[@1, @3], @"cache.maxMB": @[@0, @1048576], @"cache.maxAgeHours": @[@0, @876000]};
+        @"playback.longPressRate": @[@1, @3], @"playback.defaultRate": @[@1, @3], @"cache.maxMB": @[@0, @1048576], @"cache.maxAgeHours": @[@0, @876000],
+        @"livePoints.checkMinutes": @[@1, @1440], @"livePoints.remainingSeconds": @[@1, @86400],
+        @"livePoints.entrySeconds": @[@1, @86400]};
     NSArray *range = ranges[key];
     if (range && [value respondsToSelector:@selector(doubleValue)]) {
         double number = [value doubleValue];

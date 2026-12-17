@@ -376,6 +376,23 @@ static NSArray<DKSettingsSection *> *DKBuildMain(void) {
                     DKRow(@"DKXSDisplayStatsEnabled", @"ic_text_outlined_20"),
                     DKRow(@"DKXSDisplayStatsPage", @"ic_text_outlined_20"),
                 ]),
+                // DY778 1.1-7 直播批：灯牌助手（自动续灯，消耗钻石，默认关闭）。
+                DKSection(@"灯牌助手", @[
+                    DKRow(@"DKXSLampAutoRenew", @"ic_star_outlined_20"),
+                ]),
+                // DY778 1.1-7 直播批：粉丝团自动签到（计划在签到设置页内按账号保存）。
+                DKSection(@"粉丝团自动签到", @[
+                    DKRow(@"DKXSFansCheckinPage", @"ic_star_outlined_20"),
+                ]),
+                // DY778 1.1-7 直播批：直播自动领积分（默认关闭）。
+                DKSection(@"直播自动领积分", @[
+                    DKRow(@"DKXSLivePointsEnabled", @"ic_star_outlined_20"),
+                    DKRow(@"DKXSLivePointsCheckMinutes", @"ic_clock_outlined_20"),
+                    DKRow(@"DKXSLivePointsTiming", @"ic_clock_outlined_20"),
+                    DKRow(@"DKXSLivePointsRemainingSeconds", @"ic_clock_outlined_20"),
+                    DKRow(@"DKXSLivePointsEntrySeconds", @"ic_clock_outlined_20"),
+                    DKRow(@"DKXSLivePointsStatus", @"ic_star_outlined_20"),
+                ]),
             ]),
         ]),
         DKSection(@"个人主页", @[

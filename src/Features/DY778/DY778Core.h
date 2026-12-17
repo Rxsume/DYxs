@@ -36,6 +36,10 @@ FOUNDATION_EXPORT void DY778StyleController(UIViewController *controller);
 FOUNDATION_EXPORT void DY778PresentController(UIViewController *source, UIViewController *controller);
 FOUNDATION_EXPORT void DY778Toast(NSString *message);
 FOUNDATION_EXPORT void DY778ShowToast(NSString *channel, NSString *message, BOOL loading, BOOL success);
+// DY778 1.1-7 直播批新增（上游 Core 同名函数）：直播 Toast 按 key 去重后
+// 转发 DY778ShowToast，实现在 DY778LiveBatchSupport.m。
+FOUNDATION_EXPORT void DY778EnqueueLiveToast(NSString *key, NSString *channel, NSString *message, BOOL success,
+                                            UIWindow *window, BOOL (^isCurrent)(void), dispatch_block_t didShow);
 FOUNDATION_EXPORT void DY778DismissToast(NSString *channel);
 FOUNDATION_EXPORT void DY778ShowSpeedToast(NSString *token, double rate);
 FOUNDATION_EXPORT void DY778DismissSpeedToast(NSString *token);
