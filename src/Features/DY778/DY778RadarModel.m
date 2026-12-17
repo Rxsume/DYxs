@@ -83,3 +83,6 @@ id DY778RadarCall(id receiver, NSString *selector, NSArray *arguments) {
         }
     } @catch (__unused NSException *exception) { return nil; }
 }
+NSError *DY778RadarError(NSInteger code, NSString *message) {
+    return [NSError errorWithDomain:@"DY778Radar" code:code userInfo:@{NSLocalizedDescriptionKey: message}];
+}
