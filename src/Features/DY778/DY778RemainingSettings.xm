@@ -13,6 +13,10 @@
 //  只作 suite 内一致性同步：直播间开播时长悬浮 DYxs 已有等价实现
 //  DKXSLiveDuration.xm，开关仍走 DKXSShowLiveDuration，不另设开关。
 //  未在 DYxs 设置里动过的键沿用 DY778RegisterDefaults 注册的默认值（全部关闭）。
+//  1.1-7 直播批同按此桥接：灯牌助手（lamp.autoRenew，开启前确认钻石
+//  消耗）、直播自动领积分（livePoints.*）。粉丝团自动签到的启用/时间/
+//  名单选择存在按账号隔离的 fansCheckin.accounts 计划里，由
+//  DY778FansCheckinPage 直接保存，不另设 DKXS 开关避免双写。
 //  死键不登记：lucky.autoPhrase / lucky.autoJoin 只出现在 DY778 默认值表里，
 //  本 commit 的福袋代码并不读取它们。
 //
@@ -20,6 +24,8 @@
 #import "DKSettings.h"
 #import "DY778Core.h"
 #import "DY778DisplayStats.h"
+#import "DY778FansCheckinPage.h"
+#import "DY778LivePoints.h"
 
 static void DY778SyncRemainingSettings(void) {
     NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
@@ -39,6 +45,9 @@ static void DY778SyncRemainingSettings(void) {
         // 桥接用：DKXSShowLiveDuration 登记在 DKXSBatch5RestSettings.xm，
         // 这里只把它的值同步进 DY778 suite，保持 liveInfo.duration 一致。
         {@"DKXSShowLiveDuration", @"liveInfo.duration"},
+        // 1.1-7 直播批：灯牌助手、直播自动领积分（默认全部关闭）。
+        {@"DKXSLampAutoRenew", @"lamp.autoRenew"},
+        {@"DKXSLivePointsEnabled", @"livePoints.enabled"},
     };
     for (NSUInteger i = 0; i < sizeof(boolKeys) / sizeof(boolKeys[0]); i++) {
         if ([defaults objectForKey:boolKeys[i][0]]) {
@@ -53,6 +62,11 @@ static void DY778SyncRemainingSettings(void) {
     if ([defaults objectForKey:@"DKXSLivePreviewCountFormat"]) {
         DY778Set(@"liveInfo.countFormat", [defaults integerForKey:@"DKXSLivePreviewCountFormat"] == 1 ? @"exact" : @"compact");
     }
+    // 领积分开始方式：0 = 立即领取，1 = 当日结束前，2 = 入场延时
+    if ([defaults objectForKey:@"DKXSLivePointsTiming"]) {
+        NSInteger timing = [defaults integerForKey:@"DKXSLivePointsTiming"];
+        DY778Set(@"livePoints.timing", timing == 1 ? @"remaining" : timing == 2 ? @"entry" : @"immediate");
+    }
     // 数值（文字输入，存字符串；同步时解析为 double，空值则清除回默认值）
     static NSString *const numberKeys[][2] = {
         {@"DKXSLuckyDelay", @"lucky.delay"},
@@ -61,6 +75,10 @@ static void DY778SyncRemainingSettings(void) {
         {@"DKXSLiveLikePause", @"liveLike.pause"},
         // 1.0-3 新增：人数刷新间隔（秒），DY778Set 钳制在 2–10 秒。
         {@"DKXSLivePreviewRefresh", @"liveInfo.refresh"},
+        // 1.1-7 直播批：DY778Set 钳制 checkMinutes 1–1440、秒数 1–86400。
+        {@"DKXSLivePointsCheckMinutes", @"livePoints.checkMinutes"},
+        {@"DKXSLivePointsRemainingSeconds", @"livePoints.remainingSeconds"},
+        {@"DKXSLivePointsEntrySeconds", @"livePoints.entrySeconds"},
     };
     for (NSUInteger i = 0; i < sizeof(numberKeys) / sizeof(numberKeys[0]); i++) {
         id value = [defaults objectForKey:numberKeys[i][0]];
@@ -70,6 +88,67 @@ static void DY778SyncRemainingSettings(void) {
             DY778Set(numberKeys[i][1], value);
         }
     }
+    // ---------- DY778 1.1-7 直播批：灯牌助手 ----------
+    DKSettingsRegister(@"DKXSLampAutoRenew", ^AWESettingItemModel *{
+        return DKSettingsOnChange(DKSettingsWithInfo(
+            DKMakeSwitchConfirmingOn(@"DKXSLampAutoRenew", @"自动续灯牌",
+                @"进入符合条件的直播间后，自动花费 1 钻完成续灯任务。",
+                ^(UIViewController *presenter, dispatch_block_t commit) {
+                    UIAlertController *alert = [UIAlertController
+                        alertControllerWithTitle:@"自动续灯牌会消耗钻石"
+                        message:@"开启后，进入已关注主播的直播间时，若灯牌已点亮、续灯任务报价恰为 1 钻且余额充足，将自动花费 1 钻完成续灯；同日同主播不重复消费。确认开启？"
+                        preferredStyle:UIAlertControllerStyleAlert];
+                    [alert addAction:[UIAlertAction actionWithTitle:@"取消" style:UIAlertActionStyleCancel handler:nil]];
+                    [alert addAction:[UIAlertAction actionWithTitle:@"确认开启" style:UIAlertActionStyleDestructive
+                        handler:^(__unused UIAlertAction *action) { commit(); }]];
+                    [presenter presentViewController:alert animated:YES completion:nil];
+                }),
+            @"仅当已关注主播、灯牌已点亮、任务报价恰为 1 钻且余额充足时执行；送礼前写入防重复记录，回执后核对实际成本。报价或条件不符时跳过，不多花钻石。"),
+            ^{ DY778SyncRemainingSettings(); });
+    });
+
+    // ---------- DY778 1.1-7 直播批：粉丝团自动签到 ----------
+    DKSettingsRegister(@"DKXSFansCheckinPage", ^AWESettingItemModel *{
+        return DKSettingsWithoutBackup(DKMakeAction(@"DKXSFansCheckinPage", @"粉丝团自动签到设置",
+            @"每日免费签到 · 按账号保存计划", ^(__unused AWESettingItemModel *item, UIViewController *presenter) {
+                DY778PresentFansCheckinPage(presenter);
+            }));
+    });
+
+    // ---------- DY778 1.1-7 直播批：直播自动领积分 ----------
+    DKSettingsRegister(@"DKXSLivePointsEnabled", ^AWESettingItemModel *{
+        return DKSettingsOnChange(DKSettingsWithInfo(DKMakeSwitch(@"DKXSLivePointsEnabled", @"启用自动领积分", @""),
+            @"观看直播时静默检查并领取已完成任务的积分。进入可见直播间后按下方开始方式检查，每轮结束后按设定间隔再查，全部领完即停止；切至后台或离开直播间时暂停。"),
+            ^{ DY778SyncRemainingSettings(); });
+    });
+    DKSettingsRegister(@"DKXSLivePointsCheckMinutes", ^AWESettingItemModel *{
+        return DKSettingsOnChange(DKSettingsWithInfo(DKMakeTextInput(@"DKXSLivePointsCheckMinutes", @"后续检查间隔（分钟）", @"1", 4),
+            @"1–1440 分钟，默认 1 分钟。"),
+            ^{ DY778SyncRemainingSettings(); });
+    });
+    DKSettingsRegister(@"DKXSLivePointsTiming", ^AWESettingItemModel *{
+        return DKSettingsOnChange(DKSettingsWithInfo(
+            DKMakeChoice(@"DKXSLivePointsTiming", @"开始方式", @[@"立即领取", @"当日结束前领取", @"入场延时领取"]),
+            @"立即领取：入场后立即检查，只领取官方标为可领的档位。当日结束前领取：以北京时间每天 00:00 为界，剩余时间不超过设定秒数时开始。入场延时领取：入场达到设定时长后开始，换房或换账号重新计时。"),
+            ^{ DY778SyncRemainingSettings(); });
+    });
+    DKSettingsRegister(@"DKXSLivePointsRemainingSeconds", ^AWESettingItemModel *{
+        return DKSettingsOnChange(DKSettingsWithInfo(DKMakeTextInput(@"DKXSLivePointsRemainingSeconds", @"当日剩余秒数", @"30", 5),
+            @"仅「当日结束前领取」时生效。1–86400 秒，默认 30 秒；请在此期间保持直播间可见。"),
+            ^{ DY778SyncRemainingSettings(); });
+    });
+    DKSettingsRegister(@"DKXSLivePointsEntrySeconds", ^AWESettingItemModel *{
+        return DKSettingsOnChange(DKSettingsWithInfo(DKMakeTextInput(@"DKXSLivePointsEntrySeconds", @"入场等待秒数", @"10", 5),
+            @"仅「入场延时领取」时生效。1–86400 秒，默认 10 秒；同一直播间后续任务无需再等。"),
+            ^{ DY778SyncRemainingSettings(); });
+    });
+    DKSettingsRegister(@"DKXSLivePointsStatus", ^AWESettingItemModel *{
+        return DKSettingsWithoutBackup(DKMakeAction(@"DKXSLivePointsStatus", @"当前状态",
+            DY778LivePointsStatus(), ^(__unused AWESettingItemModel *item, __unused UIViewController *presenter) {
+                DY778ShowToast(@"livePoints", DY778LivePointsStatus(), NO, NO);
+            }));
+    });
+
 }
 
 %ctor {

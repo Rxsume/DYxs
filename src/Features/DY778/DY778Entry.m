@@ -11,6 +11,11 @@
 //  （直播间开播时长悬浮）不单独装——DYxs 已有等价实现 DKXSLiveDuration.xm，
 //  仅把 HTSLiveRoomAPI 取开播时间的网络兜底补进该文件；Fans/DisplayStats
 //  用到的 Radar 单元格与表格基类由 DY778SharedUI 本地复刻，未并入 Radar。
+//  2026-12-16 用户决定挑合 DY778 1.1-7 直播批：灯牌助手（自动续灯）、
+//  粉丝团自动签到、直播自动领积分。红包/超级福袋/直播数据分析/
+//  特别关注/账号切换/AI 评论/作品解析/消息类仍不合。直播批触发与
+//  上游框架符号的最小实现见 DY778LiveBatchSupport.h，签到设置页为
+//  DYxs 原生 DY778FansCheckinPage（未带上游 DY778Settings.m）。
 //  偏好键：DY778 模块读 DY778 专用 suite（com.dy778.douyin）的点分键，
 //  DYxs 设置页的 DKXS* 键由 DY778RemainingSettings.xm 同步过去。
 //
@@ -21,6 +26,9 @@
 #import "DY778LiveInfo.h"
 #import "DY778FansUI.h"
 #import "DY778DisplayStats.h"
+#import "DY778AccountScope.h"
+#import "DY778FansCheckin.h"
+#import "DY778LiveBatchSupport.h"
 
 static void DY778InstallRemainingModules(void) {
     DY778InstallCoreHooks();
@@ -29,6 +37,11 @@ static void DY778InstallRemainingModules(void) {
     DY778InstallLiveInfoHooks();
     DY778InstallFansHooks();
     DY778InstallDisplayStats();
+    // DY778 1.1-7 直播批：账号 scope 须先于签到/灯牌/领积分读取；
+    // 三个安装函数均幂等（hook 只装一次、签到 runner 单例）。
+    DY778InstallAccountScope();
+    DY778InstallLiveBatchHooks();
+    DY778StartFansCheckin();
 }
 
 __attribute__((constructor)) static void DY778Start(void) {
