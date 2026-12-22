@@ -64,3 +64,5 @@ __attribute__((constructor)) static void DY778Start(void) {
         });
     }
 }
+
+// CI rebuild trigger 2026-12-22: verify toolchain environment, no functional change.
