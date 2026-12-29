@@ -393,6 +393,15 @@ static NSArray<DKSettingsSection *> *DKBuildMain(void) {
                     DKRow(@"DKXSLivePointsEntrySeconds", @"ic_clock_outlined_20"),
                     DKRow(@"DKXSLivePointsStatus", @"ic_star_outlined_20"),
                 ]),
+                // DTempleSu 1.0.3：通行凭证三项状态 + 团购通行开关（默认关，重启生效）。
+                DKSection(@"通行凭证", @[
+                    DKRow(@"DKXSPassAccountStatus", @"ic_personcircleclean_outlined_20"),
+                    DKRow(@"DKXSPassGrouponStatus", @"ic_tag_outlined_20"),
+                    DKRow(@"DKXSPassPayStatus", @"ic_bag_outlined_20"),
+                    DKRow(@"DKXSPassGrouponEnabled", @"ic_tag_outlined_20"),
+                    DKRow(@"DKXSPassAbout", @"ic_star_outlined_20"),
+                    DKRow(@"DKXSPassTelegram", @"ic_msg_outlined_20"),
+                ]),
             ]),
         ]),
         DKSection(@"个人主页", @[
